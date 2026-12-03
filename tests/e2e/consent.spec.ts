@@ -6,15 +6,15 @@ import { expect, test } from "./helpers/fixtures";
 import { go, settle } from "./helpers/page";
 
 test.skip(({ isMobile }) => isMobile, "consent logic does not depend on the viewport");
-test.use({ seed: { theme: "light", consent: null } });
+test.use({ seed: { consent: null } });
 
-const banner = (page: Page) => page.getByRole("complementary", { name: "Cookie consent" });
+const banner = (page: Page, name = "Cookie consent") => page.getByRole("complementary", { name });
 const loaders = (page: Page) => page.locator("script#gtm-loader");
 const dataLayer = (page: Page) =>
   page.evaluate(() => (window as unknown as { dataLayer?: Record<string, unknown>[] }).dataLayer ?? null);
 
 async function submitContact(page: Page) {
-  await go(page, { section: "contact" });
+  await go(page, "contact");
   await page.fill("#contact-name", "Ada Lovelace");
   await page.fill("#contact-email", "ada@example.com");
   await page.fill("#contact-message", "a private message body");
@@ -22,13 +22,16 @@ async function submitContact(page: Page) {
   await expect(page.getByText("Your draft is ready")).toBeVisible();
 }
 
+const buttonBoxes = (page: Page) =>
+  page.locator(".cookie-btn").evaluateAll((els) =>
+    els.map((e) => ({ text: e.textContent!.trim(), w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height), radius: getComputedStyle(e).borderRadius })),
+  );
+
 test.describe("E2E-16 nothing loads before a choice", () => {
   test("first visit: the banner asks, with equal buttons, and nothing has loaded", async ({ page, external }) => {
     await page.goto("#home");
     await expect(banner(page)).toBeVisible();
-    const boxes = await page.locator(".cookie-btn").evaluateAll((els) =>
-      els.map((e) => ({ text: e.textContent!.trim(), w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height), radius: getComputedStyle(e).borderRadius })),
-    );
+    const boxes = await buttonBoxes(page);
     expect(boxes.map((b) => b.text)).toEqual(["Decline", "Accept"]);
     // Declining is no harder than accepting: same size and shape.
     expect(boxes[0]).toMatchObject({ w: boxes[1].w, h: boxes[1].h, radius: boxes[1].radius });
@@ -36,6 +39,14 @@ test.describe("E2E-16 nothing loads before a choice", () => {
     expect(await dataLayer(page)).toBeNull();
     await expect(loaders(page)).toHaveCount(0);
     expect(external).toEqual([]);
+  });
+
+  test("the Japanese page asks in Japanese, with the same equal buttons", async ({ page }) => {
+    await page.goto("ja/#home");
+    await expect(banner(page, "Cookieの同意")).toBeVisible();
+    const boxes = await buttonBoxes(page);
+    expect(boxes.map((b) => b.text)).toEqual(["拒否する", "同意する"]);
+    expect(boxes[0]).toMatchObject({ w: boxes[1].w, h: boxes[1].h, radius: boxes[1].radius });
   });
 
   test("Decline stores the choice, loads nothing, and drops the contact event", async ({ page }) => {
@@ -83,7 +94,7 @@ test.describe("E2E-16 after Accept", () => {
     await page.goto("#home");
     await banner(page).getByRole("button", { name: "Accept" }).click();
     await settle(page);
-    await page.getByRole("button", { name: /cookie|consent|privacy/i }).first().click({ timeout: 2000 });
+    await page.getByRole("button", { name: "Cookie settings" }).click({ timeout: 2000 });
     await expect(banner(page)).toBeVisible();
   });
 });

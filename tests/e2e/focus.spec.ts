@@ -1,14 +1,13 @@
 // E2E-03: every keyboard stop shows a visible indicator (SC 2.4.7 / 1.4.11).
 // E2E-04: no focused control is ever entirely hidden by the fixed nav (SC 2.4.11).
 //
-// Focus is moved with real Tab presses, never .focus(): Radix roving
-// tablists redirect programmatic focus, and only the keyboard sets the
-// :focus-visible modality a user would see. Reduced motion makes the
-// 0.2s transitions and smooth focus-scrolling instant, so styles can be read
+// Focus is moved with real Tab presses, never .focus(): only the keyboard sets
+// the :focus-visible modality a user would see. Reduced motion makes the 0.2s
+// transitions and smooth focus-scrolling instant, so styles can be read
 // without sleeps.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/fixtures";
-import { SECTION_STATES, open, stateName } from "./helpers/page";
+import { SECTIONS, open, type Lang } from "./helpers/page";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -20,7 +19,7 @@ interface Stop {
 
 /**
  * Move the sequential-focus starting point back to the top of the document
- * (the same body focus/blur HeaderComponent uses), so the next Tab lands on
+ * (the same body focus/blur Header uses), so the next Tab lands on
  * the first stop rather than after whatever was last clicked.
  */
 export const resetFocusStart = (page: Page) =>
@@ -37,7 +36,7 @@ const twoFrames = () => new Promise((r) => requestAnimationFrame(() => requestAn
 
 /**
  * Tab through one section and judge each stop's focus indicator. Home starts
- * at the top of the document, so the skip link and the nav are walked with it;
+ * at the top of the document, so the skip link and the header are walked with it;
  * every other section starts at its own top. The walk ends where focus leaves
  * the section.
  */
@@ -103,16 +102,14 @@ async function auditFocus(page: Page, section: string, maxStops = 120): Promise<
 test.describe("E2E-03 every keyboard stop shows a focus indicator (>= 3:1)", () => {
   test.skip(({ isMobile }) => isMobile, "keyboard focus audit runs on desktop");
 
-  for (const theme of ["light", "dark"] as const) {
-    test.describe(theme === "light" ? "Manual" : "Blueprint", () => {
-      test.use({ seed: { theme, consent: "denied" } });
-
-      // One walk per section: About's three sub-sections are all on the page,
-      // so its walk covers every one of them.
-      for (const state of SECTION_STATES) {
-        test(stateName(state), async ({ page }) => {
-          await open(page, state);
-          const stops = await auditFocus(page, state.section);
+  for (const lang of ["en", "ja"] as Lang[]) {
+    test.describe(lang, () => {
+      // One walk per section that holds a control. Message, Method, About
+      // and Journey are text only: a walk there would end at once.
+      for (const section of SECTIONS.filter((s) => ["home", "works", "contact"].includes(s))) {
+        test(section, async ({ page }) => {
+          await open(page, section, lang);
+          const stops = await auditFocus(page, section);
           expect(stops.length, "the walk reached the section").toBeGreaterThan(1);
           expect(stops.filter((s) => !s.focusVisible || !s.indicator).map((s) => `${s.name} focus-visible=${s.focusVisible}`)).toEqual([]);
         });
@@ -121,8 +118,8 @@ test.describe("E2E-03 every keyboard stop shows a focus indicator (>= 3:1)", () 
   }
 });
 
-test.describe("E2E-04 the fixed nav never hides the focused control", () => {
-  // The nav floats over whichever section is under it, at every width.
+test.describe("E2E-04 the fixed header never hides the focused control", () => {
+  // The header sits over whichever section is under it, at every width.
 
   /** After each key press: is the focused element entirely behind the nav? */
   async function walk(page: Page, key: "Tab" | "Shift+Tab", max = 160) {
@@ -135,7 +132,7 @@ test.describe("E2E-04 the fixed nav never hides the focused control", () => {
       const r = await page.evaluate(async () => {
         await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
         const el = document.activeElement as HTMLElement | null;
-        const nav = document.querySelector("nav[aria-label='Primary']")!;
+        const nav = document.querySelector(".site-header")!;
         if (!el || el === document.body || el.hasAttribute("data-qa-seen")) return null; // end, or wrapped round
         el.setAttribute("data-qa-seen", "");
         if (nav.contains(el) || el.classList.contains("skip-link")) return { inNav: true, hidden: false, name: "" };
@@ -156,12 +153,10 @@ test.describe("E2E-04 the fixed nav never hides the focused control", () => {
   }
 
   test("tabbing forward and backward through the whole document", async ({ page }) => {
-    await open(page, { section: "home" });
+    await open(page, "home");
     await resetFocusStart(page);
-    // The walk must cross every section. A count of stops would not say so:
-    // the PC deck keeps one slide of cards in the document at a time, the
-    // phone's rail all forty.
-    const all = ["about", "contact", "home", "projects"];
+    // The walk must cross every section that holds a control.
+    const all = ["contact", "home", "works"];
     const forward = await walk(page, "Tab");
     expect(forward.sections).toEqual(all);
     expect(forward.visited).toBeGreaterThan(20);
@@ -170,5 +165,66 @@ test.describe("E2E-04 the fixed nav never hides the focused control", () => {
     expect(backward.sections).toEqual(all);
     expect(backward.visited).toBeGreaterThan(20);
     expect(backward.hidden).toEqual([]);
+  });
+});
+
+// P1-QA-07: the consent banner does not block the page, so a control tabbed
+// to while it shows must be scrolled clear of it, not left underneath.
+test.describe("E2E-35 the consent banner never covers the focused control", () => {
+  test.use({ seed: { consent: null } });
+
+  test("tabbing through the whole page with the banner up", async ({ page }) => {
+    await open(page, "home");
+    const banner = page.getByRole("complementary", { name: "Cookie consent" });
+    await expect(banner).toBeVisible();
+    await resetFocusStart(page);
+    const covered: string[] = [];
+    let visited = 0;
+    for (let i = 0; i < 160; i++) {
+      await page.keyboard.press("Tab");
+      const r = await page.evaluate(async () => {
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const el = document.activeElement as HTMLElement | null;
+        const banner = document.querySelector(".cookie-banner");
+        if (!el || el === document.body || !banner) return null;
+        // The banner's own buttons are the end of the walk.
+        if (banner.contains(el)) return null;
+        if (el.closest(".site-header") || el.classList.contains("skip-link")) return { skip: true, covered: false, name: "" };
+        const b = el.getBoundingClientRect();
+        const n = banner.getBoundingClientRect();
+        const overlaps = b.bottom > n.top && b.top < n.bottom && b.right > n.left && b.left < n.right;
+        // A control taller than the room between header and banner may run
+        // under the banner, but only once it has been lifted to the header.
+        const nav = document.querySelector(".site-header-bar")!.getBoundingClientRect().bottom;
+        const lifted = b.top <= nav + 20;
+        return { skip: false, covered: overlaps && !lifted, name: `${window.__qa.describe(el)} bottom=${Math.round(b.bottom)} banner=${Math.round(n.top)}` };
+      });
+      if (!r) break;
+      if (r.skip) continue;
+      visited++;
+      if (r.covered) covered.push(r.name);
+    }
+    expect(visited, "the walk crossed the page").toBeGreaterThan(20);
+    expect(covered).toEqual([]);
+  });
+});
+
+// P1-QA-07: the form and its sent panel replace each other, so focus must be
+// handed on, or it falls to <body> and a keyboard user starts over at the top.
+test.describe("E2E-36 the contact form hands focus on", () => {
+  test("submitting moves focus to the status panel; Write another moves it to the first field", async ({ page }) => {
+    await open(page, "contact");
+    await page.fill("#contact-name", "Ada Lovelace");
+    await page.fill("#contact-email", "ada@example.com");
+    await page.fill("#contact-message", "Hello");
+    await page.focus("#contact-email");
+    await page.keyboard.press("Enter");
+    const panel = page.getByRole("status");
+    await expect(panel).toContainText("Your draft is ready");
+    await expect(panel).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Write another" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#contact-name")).toBeFocused();
   });
 });

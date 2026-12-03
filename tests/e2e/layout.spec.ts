@@ -1,49 +1,30 @@
-// E2E-10: every state is responsive at every common size -- nothing pans
-// sideways, no section clips or scrolls its own content (the page is the only
-// vertical scroller), and on PC every card of the current Projects slide fits
-// inside the stuck frame. Runs without mobile emulation: Chrome's mobile layout
-// viewport grows to fit overflowing content, which would hide the overflow
-// measured.
+// E2E-10: every section is responsive at every common size, in both languages
+// -- nothing pans sideways, and no box cuts off or scrolls its own content
+// (the page is the only vertical scroller). Runs without mobile emulation:
+// Chrome's mobile layout viewport grows to fit overflowing content, which
+// would hide the overflow measured.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/fixtures";
-import { STATES, go, open, stateName, targetOf, type State } from "./helpers/page";
+import { SECTIONS, go, open, type Lang, type Section } from "./helpers/page";
 
 test.skip(({ isMobile }) => isMobile, "sizes are set explicitly in this spec");
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-/**
- * Boxes in a state's target that cut off or scroll their own content
- * vertically. Excluded: the phone's swipe rail (a horizontal carousel), and
- * the cards' own clamped previews, which carry the full text elsewhere.
- */
-const hiddenOverflow = (page: Page, s: State) =>
+/** Boxes in a section that cut off or scroll their own content vertically. */
+const hiddenOverflow = (page: Page, s: Section) =>
   page.evaluate((id) => {
     const out: string[] = [];
     for (const el of document.getElementById(id)!.querySelectorAll<HTMLElement>("*")) {
-      if (el.closest(".projects-rail, .project-card")) continue;
       // Visually-hidden text for assistive tech is a 1px box by design.
       if (el.clientWidth <= 1 && el.clientHeight <= 1) continue;
       const oy = getComputedStyle(el).overflowY;
-      if (oy === "visible" || oy === "clip" && el.matches(".page-section")) continue;
+      if (oy === "visible" || oy === "clip") continue;
       if (el.scrollHeight > el.clientHeight + 1) out.push(`${window.__qa.describe(el)} ${oy} +${el.scrollHeight - el.clientHeight}px`);
     }
     return out;
-  }, targetOf(s));
-
-/** Cards of the current deck slide that run past the stage they sit in. */
-const deckSpill = (page: Page) =>
-  page.evaluate(() => {
-    const stage = document.querySelector(".projects-stage");
-    if (!stage) return [];
-    const sr = stage.getBoundingClientRect();
-    return [...document.querySelectorAll(".projects-slide:not([data-leaving]) .project-card")]
-      .filter((c) => {
-        const r = c.getBoundingClientRect();
-        return r.bottom > sr.bottom + 1 || r.top < sr.top - 1;
-      })
-      .map((c) => window.__qa.describe(c));
-  });
+  }, s);
 
 const SIZES = [
   [1440, 900], [1366, 768], [1280, 720], [1024, 768], [1024, 600], [768, 1024],
@@ -53,21 +34,43 @@ const SIZES = [
   [844, 390],
 ] as const;
 
-for (const theme of ["light", "dark"] as const) {
-  test.describe(`E2E-10 ${theme === "light" ? "Manual" : "Blueprint"}`, () => {
-    test.use({ seed: { theme, consent: "denied" }, contextOptions: { reducedMotion: "reduce" } });
-
+for (const lang of ["en", "ja"] as Lang[]) {
+  test.describe(`E2E-10 ${lang}`, () => {
     for (const [width, height] of SIZES) {
-      test(`${width}x${height}: every state fits the width and shows all of itself`, async ({ page }) => {
+      test(`${width}x${height}: every section fits the width and shows all of itself`, async ({ page }) => {
         await page.setViewportSize({ width, height });
-        await open(page, { section: "home" });
-        for (const state of STATES) {
-          await go(page, state);
-          expect(await overflowX(page), `${stateName(state)} overflow`).toBeLessThanOrEqual(0);
-          expect(await hiddenOverflow(page, state), `${stateName(state)} hides content`).toEqual([]);
-          if (state.section === "projects") expect(await deckSpill(page), "deck cards spill").toEqual([]);
+        await open(page, "home", lang);
+        for (const s of SECTIONS) {
+          await go(page, s);
+          expect(await overflowX(page), `#${s} overflow`).toBeLessThanOrEqual(0);
+          expect(await hiddenOverflow(page, s), `#${s} hides content`).toEqual([]);
         }
       });
     }
   });
 }
+
+// P1-QA-06: the full Works index is one table-like list. Each row used to be
+// its own grid, so a row whose link cell is wider ("No public link") shifted
+// its columns against the rest.
+test.describe("E2E-34 the Works index columns line up down the whole list", () => {
+  for (const lang of ["en", "ja"] as Lang[]) {
+    for (const width of [1440, 1024, 768]) {
+      test(`${lang} ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, "works", lang);
+        const lefts = await page.evaluate(() =>
+          Object.fromEntries(
+            ["year", "title", "tags", "role", "link"].map((c) => [
+              c,
+              [...new Set([...document.querySelectorAll(`.works-row-${c}`)].map((e) => Math.round(e.getBoundingClientRect().left)))],
+            ]),
+          ),
+        );
+        // A row with no public link is among them.
+        expect(await page.locator(".works-row .work-nolink").count()).toBeGreaterThan(0);
+        for (const [col, xs] of Object.entries(lefts)) expect(xs, `${col} column x`).toHaveLength(1);
+      });
+    }
+  }
+});

@@ -11,10 +11,8 @@ export interface QA {
   over(top: RGBA, bottom: RGBA): RGBA;
   ratio(a: RGBA, b: RGBA): number;
   hex(c: RGBA): string;
-  /** The flat page colour (.site-backdrop). */
+  /** The page colour: the paper under <body>. */
   page(): RGBA;
-  /** The least-contrasting page pixel: major rule + peak grain (QA D7). */
-  texturedPage(): RGBA;
   /** Composited background under `el`, and whether it is the bare page. */
   ground(el: Element): { color: RGBA; onPage: boolean };
   /** Product of opacity up the ancestor chain. */
@@ -80,20 +78,9 @@ function install() {
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   };
   const hex = (c: RGBA) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
-  const page = () => parse(getComputedStyle(document.querySelector(".site-backdrop")!).backgroundColor);
-  const token = (name: string) => parse(getComputedStyle(document.documentElement).getPropertyValue(name));
-  const texturedPage = (): RGBA => {
-    const stock = page();
-    if (lum(stock) > 0.5) {
-      // Manual: brand major rule at 8.5%, then black grain at its 6.4% peak.
-      const rule = over([...token("--t-brand").slice(0, 3), 0.085] as RGBA, stock);
-      return over([0, 0, 0, 0.064], rule);
-    }
-    // Blueprint: a white major rule at 9% lightens the paper.
-    return over([255, 255, 255, 0.09], stock);
-  };
-  // Everything between the element and <body>; body's own fill lies under the
-  // fixed .site-backdrop, so the page colour is the true ground.
+  const page = () => parse(getComputedStyle(document.body).backgroundColor);
+  // Everything between the element and <body>; body's own fill is the paper,
+  // which page() returns.
   const ancestors = (el: Element) => {
     const chain: Element[] = [];
     for (let n: Element | null = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.push(n);
@@ -139,7 +126,7 @@ function install() {
     const text = (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 32);
     return `${el.tagName.toLowerCase()}${id}${cls} "${text}"`;
   };
-  (window as Window).__qa = { parse, over, ratio, hex, page, texturedPage, ground, opacity, textHolders, isLarge, describe };
+  (window as Window).__qa = { parse, over, ratio, hex, page, ground, opacity, textHolders, isLarge, describe };
 }
 
 export const QA_HELPERS = `(${install.toString()})();`;

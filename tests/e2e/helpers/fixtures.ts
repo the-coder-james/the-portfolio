@@ -2,28 +2,25 @@
 //
 // Determinism rules (QA plan section 3.3):
 //  - every test gets a fresh context;
-//  - `theme` and `analytics-consent` are seeded before any page script runs
-//    (consent defaults to "denied" so the banner stays out of unrelated specs);
+//  - `analytics-consent` is seeded before any page script runs (it defaults to
+//    "denied" so the banner stays out of unrelated specs);
 //  - nothing leaves the machine: GTM's loader is stubbed with an empty script,
 //    every other non-localhost request is aborted, and the test fails if any
 //    such request happened unless it opted in with `allowGtm`.
 import { test as base, expect } from "@playwright/test";
 import { QA_HELPERS } from "./inpage";
 
-export type Theme = "light" | "dark";
 export interface Seed {
-  theme: Theme | null;
   consent: "granted" | "denied" | null;
 }
 
 export const test = base.extend<{ seed: Seed; allowGtm: boolean; external: string[] }>({
-  seed: [{ theme: "light", consent: "denied" }, { option: true }],
+  seed: [{ consent: "denied" }, { option: true }],
   allowGtm: [false, { option: true }],
 
   context: async ({ context, seed }, use) => {
-    await context.addInitScript(({ theme, consent }) => {
+    await context.addInitScript(({ consent }) => {
       try {
-        if (theme) localStorage.setItem("theme", theme);
         if (consent) localStorage.setItem("analytics-consent", consent);
       } catch {
         // A test that blocks storage seeds nothing.

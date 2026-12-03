@@ -1,2691 +1,946 @@
-/* Class detection is scoped to src/, where every component lives. Tailwind
-   otherwise scans the whole repo, and the tests, check scripts and CLAUDE.md
-   all name banned utilities (backdrop-filter, say) in order to forbid them --
-   which made Tailwind generate and ship exactly those classes. */
+/* ==========================================================================
+   Quiet Cinema
+   --------------------------------------------------------------------------
+   One light theme: washi paper, sumi ink, one indigo (藍) and a vermilion
+   (朱) used only as a signal. Dark "theatre" bands carry the cinematic
+   contrast inside the one theme. Japanese pages set display type in mincho
+   (Shippori Mincho B1) and body in Noto Sans JP; English pages in Cormorant
+   Garamond and IBM Plex Sans. Labels and numerals are IBM Plex Mono.
+
+   Contrast ratios in the token comments are measured (scripts/lib/contrast.mjs
+   holds the pairing model; tests/static/contrast.test.ts enforces it).
+   ========================================================================== */
+
+/* Class detection is scoped to src/: unscoped, Tailwind also scanned tests/,
+   scripts/ and the docs, and shipped utilities nothing uses. */
 @import "tailwindcss" source("..");
-@import "tw-animate-css";
 
-/* v3 used `darkMode: ["class"]`. In v4 that is declared in CSS. */
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* ── Design tokens ──
-   Tailwind v4 compiles @theme keys into utilities at build time, so a
-   --color-* declared here cannot be redefined by .dark. The themed colours
-   therefore live as plain --t-* vars in :root / .dark below, and @theme
-   inline points at them: `inline` makes the utility body resolve to
-   var(--t-x) directly instead of adding a --color-x hop, which keeps
-   color-mix() fallbacks working. */
-
-/* Structural tokens — identical in both themes, so they stay literal. */
+/* Structural tokens. The font families are named here and nowhere else
+   (tests/static/source.test.ts enforces it). */
 @theme {
-  --radius: 0.5rem;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-
-  /* container: center + 2rem padding + 1400px 2xl cap (was theme.container) */
-  --breakpoint-2xl: 1400px;
-
-  /* Type: the voice of a technical manual. A condensed DIN-style grotesque
-     labels the sections, IBM Plex carries the reading and the code. The faces
-     are self-hosted -- see the Fontsource imports in layout.astro -- and these
-     are the only place a family name may appear; components use the tokens
-     (font-sans / font-display / font-mono, or var(--font-*) inline). */
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Japanese stacks name the Latin face first, as Japanese typesetting does:
+     Latin words take the Latin face and kana/kanji fall through to the
+     Japanese one. */
+  --font-sans: "IBM Plex Sans Variable", "Noto Sans JP", system-ui, sans-serif;
+  --font-sans-ja: "Noto Sans JP", "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", "Shippori Mincho B1", serif;
+  --font-display-ja: "Cormorant Garamond", "Shippori Mincho B1", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-/* Themed tokens — the indirection layer. */
+/* Colour utilities resolve straight to the palette variables (`inline`). */
 @theme inline {
-  /* shadcn semantic set */
-  --color-border: var(--t-border);
-  --color-input: var(--t-input);
-  --color-ring: var(--t-ring);
-
-  --color-background: var(--t-background);
-  --color-foreground: var(--t-foreground);
-
-  --color-primary: var(--t-primary);
-  --color-primary-foreground: var(--t-primary-foreground);
-
-  --color-secondary: var(--t-secondary);
-  --color-secondary-foreground: var(--t-secondary-foreground);
-
-  --color-destructive: var(--t-destructive);
-  --color-destructive-foreground: var(--t-destructive-foreground);
-
-  --color-muted: var(--t-muted);
-  --color-muted-foreground: var(--t-muted-foreground);
-
-  --color-accent: var(--t-accent);
-  --color-accent-foreground: var(--t-accent-foreground);
-
-  --color-popover: var(--t-popover);
-  --color-popover-foreground: var(--t-popover-foreground);
-
-  --color-card: var(--t-card);
-  --color-card-foreground: var(--t-card-foreground);
-
-  /* Surfaces */
-  --color-surface-base: var(--t-surface-base);
-  --color-surface-alt: var(--t-surface-alt);
-  --color-surface-deep: var(--t-surface-deep);
-  --color-surface-code: var(--t-surface-code);
-  --color-surface-code-head: var(--t-surface-code-head);
-
-  /* Spot blue ramp -- Destiny blue printed as a flat ink. -700 and its -900
-     hover are fills (label them with --color-on-brand); brand and -400 clear
-     AA as text; -300 is decorative only. */
-  --color-brand-900: var(--t-brand-900);
-  --color-brand-700: var(--t-brand-700);
-  --color-brand: var(--t-brand);
-  --color-brand-400: var(--t-brand-400);
-  --color-brand-300: var(--t-brand-300);
-
-  /* Brand blue at body-text size: the ink for anything that is *read*. */
-  --color-brand-text: var(--t-brand-text);
-
-  /* Spot inks */
-  --color-crimson: var(--t-crimson);
-  --color-gold: var(--t-gold);
-
-  /* Label for anything sitting on a brand fill (-700, its -900 hover, or the
-     brand itself). It flips with the theme: paper white on Manual's deep spot
-     blue, navy on Blueprint's pale cyan -- each measured against those fills,
-     not against the page. */
-  --color-on-brand: var(--t-on-brand);
-
-  /* Text ramp — measured against the page surface, so it flips with it. */
+  --color-paper: var(--t-paper);
+  --color-paper-2: var(--t-paper-2);
   --color-ink: var(--t-ink);
-  --color-ink-muted: var(--t-ink-muted);
-  --color-ink-dim: var(--t-ink-dim);
-  --color-ink-faint: var(--t-ink-faint);
-
-  /* Text ramp for anything sitting on a code surface. Measured against that
-     theme's --t-surface-code, never the page: the listing prints a shade off
-     the sheet in Manual and on a deeper panel in Blueprint, so text tuned for
-     the page is not guaranteed to hold on it. */
-  --color-code-ink: var(--t-code-ink);
-  --color-code-ink-dim: var(--t-code-ink-dim);
-  --color-code-ink-faint: var(--t-code-ink-faint);
-  /* Status green as it appears *inside* a code listing, measured against the
-     code surface rather than the page. */
-  --color-code-success: var(--t-code-success);
-
-  /* Status */
-  --color-success: var(--t-success);
-  --color-success-strong: var(--t-success-strong);
-  --color-success-soft: var(--t-success-soft);
-  --color-danger: var(--t-danger);
-
-  /* Syntax highlighting -- the spot inks of a printed listing. Each theme
-     measures them against its own code surface. */
-  --color-syn-keyword: var(--t-syn-keyword);
-  --color-syn-ident: var(--t-syn-ident);
-  --color-syn-fn: var(--t-syn-fn);
-  --color-syn-string: var(--t-syn-string);
-  --color-syn-number: var(--t-syn-number);
-  --color-syn-punct: var(--t-syn-punct);
-  --color-syn-plain: var(--t-syn-plain);
-  --color-syn-comment: var(--t-syn-comment);
-  --color-syn-attr: var(--t-syn-attr);
-  --color-syn-tag: var(--t-syn-tag);
-  --color-syn-violet: var(--t-syn-violet);
-
-  /* Card surfaces */
-  --color-card-surface: var(--t-card-surface);
-  --color-card-surface-raised: var(--t-card-surface-raised);
-  --color-card-border: var(--t-card-border);
-  --color-card-border-strong: var(--t-card-border-strong);
-  --color-card-titlebar: var(--t-card-titlebar);
-
-  /* Editor chrome */
-  --color-chrome-red: var(--t-chrome-red);
-  --color-chrome-yellow: var(--t-chrome-yellow);
-  --color-chrome-green: var(--t-chrome-green);
-  --color-chrome-line: var(--t-chrome-line);
-
-  /* Project card accents */
-  --color-accent-1: var(--t-accent-1);
-  --color-accent-2: var(--t-accent-2);
-  --color-accent-3: var(--t-accent-3);
-  --color-accent-4: var(--t-accent-4);
-  --color-accent-5: var(--t-accent-5);
-  --color-accent-6: var(--t-accent-6);
+  --color-ink-2: var(--t-ink-2);
+  --color-ai: var(--t-ai);
+  --color-shu: var(--t-shu);
+  --color-theatre: var(--t-theatre);
 }
 
-/* ── Palette: the Gunpla manual ──
-   The site prints like a mobile-suit instruction manual. Manual (light, the
-   default) is the sheet itself: off-white stock, ink line art, and Destiny
-   blue, crimson and gold reduced to flat spot inks. Blueprint (.dark) is its
-   engineering twin, a cyanotype: Prussian-blue paper with white linework,
-   where the spot blue turns pale cyan because blue type cannot sit on blue.
-
-   Contrast ratios in the comments are measured, not estimated, against the
-   surface each token actually sits on: the page, a sheet, the code listing,
-   or the fill it labels. Re-measure if you change a surface. */
-
+/* The palette. */
 :root {
+  --t-paper: #f4f2ed;        /* washi: the page */
+  --t-paper-2: #eae7e0;      /* alternating band, cards */
+  --t-ink: #1a1b1e;          /* sumi: text. 15.39 on paper, 13.95 on paper-2 */
+  --t-ink-2: #55575d;        /* secondary text. 6.46 on paper, 5.85 on paper-2 */
+  --t-line: #8a8c91;         /* UI boundaries on paper (3.01, SC 1.4.11) */
+  --t-rule: #d6d2c8;         /* hairlines: decoration only, no contrast duty */
+  --t-ghost: #1a1b1e14;      /* ghost headings: ink at 8%, decoration only */
+  --t-ai: #23395b;           /* indigo: the one brand colour. 10.38 on paper */
+  --t-ai-deep: #172640;      /* its hover */
+  --t-on-ai: #f4f2ed;        /* labels on an indigo fill. 10.38 / 13.53 on hover */
+  --t-shu: #b7381f;          /* vermilion signal. 5.22 on paper, 4.73 on paper-2 */
+  --t-theatre: #0f1420;      /* dark bands */
+  --t-theatre-2: #1a2030;    /* cards inside them */
+  --t-on-theatre: #edeae3;   /* 15.32 on theatre, 13.52 on theatre-2 */
+  --t-on-theatre-2: #a9adb8; /* 8.20 / 7.24 */
+  --t-ai-on-dark: #9db1d6;   /* links and focus on dark. 8.49 / 7.50 */
+  --t-shu-on-dark: #e36b4f;  /* 5.68 / 5.01 */
+  --t-theatre-line: #6d7385; /* UI boundaries on theatre */
+  --t-theatre-ghost: #edeae314;
+
+  /* Role variables: what components use. A theatre band swaps them. */
+  --c-bg: var(--t-paper);
+  --c-fg: var(--t-ink);
+  --c-fg-2: var(--t-ink-2);
+  --c-line: var(--t-line);
+  --c-rule: var(--t-rule);
+  --c-ghost: var(--t-ghost);
+  --c-link: var(--t-ai);
+  --c-signal: var(--t-shu);
+  --c-focus: var(--t-ai);
+
+  /* Layout. --nav-h is measured by the header at runtime. */
+  --nav-h: 64px;
+  --gutter: clamp(20px, 5vw, 64px);
+  --wrap: 1200px;
+  --chapter-pad: clamp(96px, 13vw, 176px);
+
+  /* Type: the body face follows the language of the element. */
+  --f-body: var(--font-sans);
+  --f-display: var(--font-display);
+
   color-scheme: light;
-
-  /* Surfaces — manual stock */
-  --t-surface-base: #f3f1ea;          /* page */
-  --t-surface-alt: #ebe8de;
-  --t-surface-deep: #e6e2d6;          /* footer band */
-  /* The code listing prints a shade off the sheet. */
-  --t-surface-code: #efece4;
-  --t-surface-code-head: #e6e2d7;
-
-  /* Spot blue — Destiny blue as a flat printing ink */
-  --t-brand-900: #142f73;             /* hover fill — on-brand 11.9:1 */
-  --t-brand-700: #1a3f99;             /* fill — on-brand 9.1:1 */
-  --t-brand: #1d4fbf;                 /* 6.4:1 page (4.8 on grid + grain), 6.9:1 sheet */
-  --t-brand-400: #2854b9;             /* 6.1:1 page (4.6 on grid + grain), 6.6:1 sheet — AA text */
-  --t-brand-300: #7d9fe6;             /* decorative only */
-
-  /* Spot inks */
-  --t-brand-text: #1a3f99;            /* 8.4:1 page (6.4 on grid + grain), 9.1:1 sheet */
-  --t-crimson: #b0132e;               /* 6.2:1 page (4.8 on grid + grain), 6.8:1 sheet */
-  --t-gold: #7d5200;                  /* 6.0:1 page (4.6 on grid + grain), 6.5:1 sheet */
-  --t-on-brand: #fbfaf6;              /* 9.1:1 on brand-700, 11.9:1 on brand-900 */
-
-  /* Ink */
-  --t-ink: #15171c;                   /* 15.9:1 page (12.1 on grid + grain), 17.2:1 sheet — headings */
-  --t-ink-muted: #262a31;             /* 12.7:1 page (9.7 on grid + grain), 13.8:1 sheet — body */
-  --t-ink-dim: #474c55;               /* 7.6:1 page (5.8 on grid + grain), 8.3:1 sheet — secondary */
-  --t-ink-faint: #50555e;             /* 6.6:1 page (5.1 on grid + grain), 7.2:1 sheet — AA; 5.8:1 footer */
-
-  /* Status — sensor green */
-  --t-success: #1c683d;               /* 6.0:1 page (4.6 on grid + grain), 6.5:1 sheet */
-  --t-success-strong: #14522f;        /* 8.2:1 page (6.2 on grid + grain), 8.8:1 sheet */
-  --t-success-soft: #2f8a55;          /* 3.8:1 page, 4.1:1 sheet — UI, SC 1.4.11 */
-  --t-danger: #ae251d;                /* 6.0:1 page (4.6 on grid + grain), 6.5:1 sheet */
-
-  /* Cards — sheets laid on the stock, edged in line art */
-  --t-card-surface: #fbfaf6;          /* sheet */
-  --t-card-surface-raised: #f4f2eb;
-  --t-card-border: #6f747d;           /* 4.2:1 page, 4.5:1 sheet — UI, SC 1.4.11 */
-  --t-card-border-strong: #4a4f57;    /* 7.3:1 page, 7.9:1 sheet — UI, SC 1.4.11 */
-  --t-card-titlebar: #e9e6dc;         /* ink-dim 6.9:1 */
-
-  /* Editor chrome. The dots are decorative; line numbers are read. */
-  --t-chrome-red: #c4314b;
-  --t-chrome-yellow: #c9961a;
-  --t-chrome-green: #2f8a55;
-  --t-chrome-line: #5a606a;           /* 5.4:1 on code */
-
-  /* Project accents. Tag text prints on a 14% tint of its own accent. */
-  --t-accent-1: #1d4fbf;              /* 6.9:1 sheet, 5.5:1 on its tint */
-  --t-accent-2: #5b3cc4;              /* 7.0:1 sheet, 5.6:1 on its tint */
-  --t-accent-3: #1d6b3f;              /* 6.2:1 sheet, 5.1:1 on its tint */
-  --t-accent-4: #8f5300;              /* 5.9:1 sheet, 4.8:1 on its tint */
-  --t-accent-5: #b0132e;              /* 6.8:1 sheet, 5.3:1 on its tint */
-  --t-accent-6: #0e6a8a;              /* 5.8:1 sheet, 4.8:1 on its tint */
-
-  /* shadcn semantic set */
-  --t-border: #d9d4c7;
-  --t-input: #cfc9ba;
-  --t-ring: #1d4fbf;
-  --t-background: #f3f1ea;
-  --t-foreground: #15171c;
-  --t-primary: #1a3f99;
-  --t-primary-foreground: #fbfaf6;
-  --t-secondary: #e6e2d7;
-  --t-secondary-foreground: #15171c;
-  --t-destructive: #ae251d;
-  --t-destructive-foreground: #fbfaf6;
-  --t-muted: #e6e2d7;
-  --t-muted-foreground: #474c55;
-  --t-accent: #e6e2d7;
-  --t-accent-foreground: #15171c;
-  --t-popover: #fbfaf6;
-  --t-popover-foreground: #15171c;
-  --t-card: #fbfaf6;
-  --t-card-foreground: #15171c;
-
-  /* Printed code listing. Measured against --t-surface-code, never the page. */
-  --t-code-ink: #1b1e24;              /* 14.1:1 on code */
-  --t-code-ink-dim: #474c55;          /* 7.3:1 on code */
-  --t-code-ink-faint: #5a606a;        /* 5.4:1 on code */
-  --t-code-success: #1d6b3f;          /* 5.5:1 on code */
-
-  --t-syn-keyword: #b0132e;           /* 6.0:1 on code */
-  --t-syn-ident: #1a3f99;             /* 8.0:1 on code */
-  --t-syn-fn: #5b3cc4;                /* 6.2:1 on code */
-  --t-syn-string: #1d6b3f;            /* 5.5:1 on code */
-  --t-syn-number: #875800;            /* 5.2:1 on code */
-  --t-syn-punct: #5a606a;             /* 5.4:1 on code */
-  --t-syn-plain: #1b1e24;             /* 14.1:1 on code */
-  --t-syn-comment: #5f646c;           /* 5.0:1 on code */
-  --t-syn-attr: #1a3f99;              /* 8.0:1 on code */
-  --t-syn-tag: #1d6b3f;               /* 5.5:1 on code */
-  --t-syn-violet: #5b3cc4;            /* 6.2:1 on code */
 }
 
-.dark {
+[lang|="ja"] {
+  --f-body: var(--font-sans-ja);
+  --f-display: var(--font-display-ja);
+}
+[lang|="en"] {
+  --f-body: var(--font-sans);
+  --f-display: var(--font-display);
+}
+
+.band-theatre {
+  --c-bg: var(--t-theatre);
+  --c-fg: var(--t-on-theatre);
+  --c-fg-2: var(--t-on-theatre-2);
+  --c-line: var(--t-theatre-line);
+  --c-rule: #2a3142;
+  --c-ghost: var(--t-theatre-ghost);
+  --c-link: var(--t-ai-on-dark);
+  --c-signal: var(--t-shu-on-dark);
+  --c-focus: var(--t-ai-on-dark);
+  background: var(--c-bg);
+  color: var(--c-fg);
   color-scheme: dark;
-
-  /* Surfaces — cyanotype paper */
-  --t-surface-base: #0f2b4c;          /* page */
-  --t-surface-alt: #123359;
-  --t-surface-deep: #0b2340;          /* footer band */
-  /* The code listing is a deeper blue panel. */
-  --t-surface-code: #0a2140;
-  --t-surface-code-head: #0d2a4f;
-
-  /* Spot blue, inverted: pale cyan linework. Fills are pale, so on-brand is navy. */
-  --t-brand-900: #6fb4ef;             /* hover fill — on-brand 7.1:1 */
-  --t-brand-700: #8cc8fb;             /* fill — on-brand 8.9:1 */
-  --t-brand: #9ed2ff;                 /* 8.9:1 page (6.8 on grid + grain), 7.6:1 sheet */
-  --t-brand-400: #b9defc;             /* 10.1:1 page (7.8 on grid + grain), 8.7:1 sheet — AA text */
-  --t-brand-300: #d3ebff;             /* decorative only */
-
-  /* Spot inks */
-  --t-brand-text: #a9d8ff;            /* 9.5:1 page (7.3 on grid + grain), 8.1:1 sheet */
-  --t-crimson: #ff8d9b;               /* 6.5:1 page (5.0 on grid + grain), 5.5:1 sheet */
-  --t-gold: #ffd166;                  /* 9.9:1 page (7.6 on grid + grain), 8.5:1 sheet */
-  --t-on-brand: #0b2340;              /* 8.9:1 on brand-700, 7.1:1 on brand-900 */
-
-  /* Ink */
-  --t-ink: #eef4fb;                   /* 12.9:1 page (9.9 on grid + grain), 11.0:1 sheet — headings */
-  --t-ink-muted: #dde8f4;             /* 11.5:1 page (8.8 on grid + grain), 9.8:1 sheet — body */
-  --t-ink-dim: #b2c4da;               /* 8.0:1 page (6.1 on grid + grain), 6.9:1 sheet — secondary */
-  --t-ink-faint: #9cb1ca;             /* 6.5:1 page (5.0 on grid + grain), 5.6:1 sheet — AA; 7.2:1 footer */
-
-  /* Status — sensor green */
-  --t-success: #7ee2a8;               /* 9.1:1 page (6.9 on grid + grain), 7.8:1 sheet */
-  --t-success-strong: #5fd391;        /* 7.6:1 page (5.8 on grid + grain), 6.5:1 sheet */
-  --t-success-soft: #a6efc4;          /* 10.7:1 page, 9.2:1 sheet — UI, SC 1.4.11 */
-  --t-danger: #ff8d8d;                /* 6.4:1 page (4.9 on grid + grain), 5.5:1 sheet */
-
-  /* Cards — panels a step lighter than the paper, edged in white line */
-  --t-card-surface: #14365e;          /* sheet */
-  --t-card-surface-raised: #183d69;
-  --t-card-border: #8fb0d6;           /* 6.4:1 page, 5.4:1 sheet — UI, SC 1.4.11 */
-  --t-card-border-strong: #b7cde6;    /* 8.8:1 page, 7.5:1 sheet — UI, SC 1.4.11 */
-  --t-card-titlebar: #17406e;         /* ink-dim 5.9:1 */
-
-  /* Editor chrome. The dots are decorative; line numbers are read. */
-  --t-chrome-red: #ff8d9b;
-  --t-chrome-yellow: #ffd166;
-  --t-chrome-green: #7ee2a8;
-  --t-chrome-line: #93a9c4;           /* 6.7:1 on code */
-
-  /* Project accents. Tag text prints on a 14% tint of its own accent. */
-  --t-accent-1: #9ed2ff;              /* 7.6:1 sheet, 5.5:1 on its tint */
-  --t-accent-2: #c3b5ff;              /* 6.6:1 sheet, 5.0:1 on its tint */
-  --t-accent-3: #7ee2a8;              /* 7.8:1 sheet, 5.6:1 on its tint */
-  --t-accent-4: #ffd166;              /* 8.5:1 sheet, 6.2:1 on its tint */
-  --t-accent-5: #ff9fc0;              /* 6.4:1 sheet, 4.9:1 on its tint */
-  --t-accent-6: #7fd8f0;              /* 7.6:1 sheet, 5.5:1 on its tint */
-
-  /* shadcn semantic set */
-  --t-border: #2c5482;
-  --t-input: #3a5f8c;
-  --t-ring: #9ed2ff;
-  --t-background: #0f2b4c;
-  --t-foreground: #eef4fb;
-  --t-primary: #8cc8fb;
-  --t-primary-foreground: #0b2340;
-  --t-secondary: #17406e;
-  --t-secondary-foreground: #eef4fb;
-  --t-destructive: #ff8d8d;
-  --t-destructive-foreground: #0b2340;
-  --t-muted: #17406e;
-  --t-muted-foreground: #b2c4da;
-  --t-accent: #17406e;
-  --t-accent-foreground: #eef4fb;
-  --t-popover: #123359;
-  --t-popover-foreground: #eef4fb;
-  --t-card: #14365e;
-  --t-card-foreground: #eef4fb;
-
-  /* Code listing on the deep panel. Measured against --t-surface-code. */
-  --t-code-ink: #e6eef8;              /* 13.8:1 on code */
-  --t-code-ink-dim: #b2c4da;          /* 9.0:1 on code */
-  --t-code-ink-faint: #93a9c4;        /* 6.7:1 on code */
-  --t-code-success: #7ee2a8;          /* 10.2:1 on code */
-
-  --t-syn-keyword: #ff9fb0;           /* 8.3:1 on code */
-  --t-syn-ident: #9ed2ff;             /* 10.1:1 on code */
-  --t-syn-fn: #ffd166;                /* 11.2:1 on code */
-  --t-syn-string: #a6efc4;            /* 12.1:1 on code */
-  --t-syn-number: #c3b5ff;            /* 8.7:1 on code */
-  --t-syn-punct: #93a9c4;             /* 6.7:1 on code */
-  --t-syn-plain: #e6eef8;             /* 13.8:1 on code */
-  --t-syn-comment: #8fa6c1;           /* 6.4:1 on code */
-  --t-syn-attr: #b9defc;              /* 11.4:1 on code */
-  --t-syn-tag: #ffb3cf;               /* 9.7:1 on code */
-  --t-syn-violet: #c3b5ff;            /* 8.7:1 on code */
 }
 
-/* v3's `container` config has no direct v4 equivalent; express it as a utility. */
-@utility container {
-  margin-inline: auto;
-  padding-inline: 2rem;
+/* ---- Base --------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
 
-@layer base {
-  /* v4 defaults border-color to currentColor; v3 defaulted to gray-200.
-     Preserve the v3 behaviour this codebase was written against. */
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-border);
-  }
-
-  body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-  }
-
-  /* Headings take the condensed display face, the way a manual labels its
-     sections. Only h1/h2 go uppercase: h3 is a card or entry title, where a
-     long project name in capitals would read as shouting. */
-  h1, h2, h3 {
-    font-family: var(--font-display);
-  }
-  h1, h2 {
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
-  }
-
-  html {
-    scroll-behavior: smooth;
-    /* Firefox scrollbar; the WebKit equivalent is further down. */
-    scrollbar-color: var(--color-brand) var(--color-surface-alt);
-  }
-
-  /* Tab panels are hidden with the `hidden` attribute. Without this, any
-     `display` utility on the same element silently wins over the UA rule. */
-  [hidden] {
-    display: none !important;
-  }
+html {
+  /* Sections align to the top of the screen and pad themselves clear of the
+     fixed header, so there is no scroll-padding here (it would land every
+     section a header-height low). Focusable controls carry scroll-margin-top
+     instead (SC 2.4.11). */
+  background: var(--t-paper);
+  -webkit-text-size-adjust: 100%;
 }
 
-/* ── Alpha helpers ──
-   Derived from the tokens above via color-mix, replacing ~156 hand-written
-   rgba() literals. Naming: --tint-<base>-<alpha*100>. */
-:root {
-  --tint-brand-03: color-mix(in srgb, var(--color-brand) 3%, transparent);
-  --tint-brand-04: color-mix(in srgb, var(--color-brand) 4%, transparent);
-  --tint-brand-05: color-mix(in srgb, var(--color-brand) 5%, transparent);
-  --tint-brand-06: color-mix(in srgb, var(--color-brand) 6%, transparent);
-  --tint-brand-07: color-mix(in srgb, var(--color-brand) 7%, transparent);
-  --tint-brand-08: color-mix(in srgb, var(--color-brand) 8%, transparent);
-  --tint-brand-10: color-mix(in srgb, var(--color-brand) 10%, transparent);
-  --tint-brand-12: color-mix(in srgb, var(--color-brand) 12%, transparent);
-  --tint-brand-15: color-mix(in srgb, var(--color-brand) 15%, transparent);
-  --tint-brand-16: color-mix(in srgb, var(--color-brand) 16%, transparent);
-  --tint-brand-18: color-mix(in srgb, var(--color-brand) 18%, transparent);
-  --tint-brand-20: color-mix(in srgb, var(--color-brand) 20%, transparent);
-  --tint-brand-25: color-mix(in srgb, var(--color-brand) 25%, transparent);
-  --tint-brand-30: color-mix(in srgb, var(--color-brand) 30%, transparent);
-  --tint-brand-35: color-mix(in srgb, var(--color-brand) 35%, transparent);
-  --tint-brand-40: color-mix(in srgb, var(--color-brand) 40%, transparent);
-  --tint-brand-42: color-mix(in srgb, var(--color-brand) 42%, transparent);
-  --tint-brand-45: color-mix(in srgb, var(--color-brand) 45%, transparent);
-  --tint-brand-50: color-mix(in srgb, var(--color-brand) 50%, transparent);
-  --tint-brand-60: color-mix(in srgb, var(--color-brand) 60%, transparent);
-
-  --tint-success-08: color-mix(in srgb, var(--color-success) 8%, transparent);
-  --tint-success-10: color-mix(in srgb, var(--color-success) 10%, transparent);
-  --tint-success-20: color-mix(in srgb, var(--color-success) 20%, transparent);
-  --tint-success-30: color-mix(in srgb, var(--color-success) 30%, transparent);
-  --tint-success-60: color-mix(in srgb, var(--color-success) 60%, transparent);
-
-  --tint-violet-07: color-mix(in srgb, var(--color-syn-violet) 7%, transparent);
-  --tint-violet-20: color-mix(in srgb, var(--color-syn-violet) 20%, transparent);
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--c-bg);
+  color: var(--c-fg);
+  font-family: var(--f-body);
+  font-size: 1rem;
+  line-height: 1.8;
+  font-feature-settings: "kern";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* ── Contrast films and scrims ──
-   NOTE the historical name: `--tint-white-*` means "a faint film that lifts a
-   surface away from the page", not literally white. On Blueprint that film
-   is white; on Manual it inverts to the ink, or it disappears. The 31 call
-   sites are unchanged — only the values flip.
-
-   Manual's alphas are roughly 1.5x Blueprint's: ink on paper at 2-8% is far
-   less visible than white on blue at the same alpha. */
-:root {
-  --tint-white-02: rgb(21 23 28 / 0.03);
-  --tint-white-03: rgb(21 23 28 / 0.045);
-  --tint-white-04: rgb(21 23 28 / 0.06);
-  --tint-white-05: rgb(21 23 28 / 0.07);
-  --tint-white-06: rgb(21 23 28 / 0.085);
-  --tint-white-07: rgb(21 23 28 / 0.10);
-  --tint-white-08: rgb(21 23 28 / 0.12);
-  --tint-white-15: rgb(21 23 28 / 0.20);
-
-  /* Scrims sit under the sticky header and the mobile drawer, so they take the
-     page colour, not a fixed near-black. */
-  --scrim-soft: rgb(243 241 234 / 0.35);
-  --scrim-strong: rgb(243 241 234 / 0.7);
-  --scrim-base-35: rgb(243 241 234 / 0.35);
-  --scrim-base-90: rgb(243 241 234 / 0.9);
-  --scrim-base-98: rgb(243 241 234 / 0.98);
-
-  /* Pure black over paper reads as dirt; shadows are cut from the ink. */
-  --shadow-black-40: rgb(21 23 28 / 0.12);
-  --shadow-black-50: rgb(21 23 28 / 0.16);
+/* Japanese text: kinsoku (no line may start with 、。ゃ and the like) and a
+   longer line. palt tightens kana in headings only; body text stays square. */
+:lang(ja) {
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+/* Display copy breaks between phrases (文節) where the browser can find them
+   (word-break: auto-phrase, Chromium), so "2015年" or "ピクセル" never split. */
+:lang(ja) :is(h1, h2, h3, h4, .kpi dt, .hero-lede, .chapter-lede, .message-line, .method-headline, .contact-headline, .contact-lede, .about-sub-lede) {
+  word-break: auto-phrase;
+}
+:lang(ja) body,
+body:lang(ja) {
+  line-height: 2;
+  letter-spacing: 0.02em;
 }
 
-.dark {
-  --tint-white-02: rgb(255 255 255 / 0.02);
-  --tint-white-03: rgb(255 255 255 / 0.03);
-  --tint-white-04: rgb(255 255 255 / 0.04);
-  --tint-white-05: rgb(255 255 255 / 0.05);
-  --tint-white-06: rgb(255 255 255 / 0.06);
-  --tint-white-07: rgb(255 255 255 / 0.07);
-  --tint-white-08: rgb(255 255 255 / 0.08);
-  --tint-white-15: rgb(255 255 255 / 0.15);
-
-  /* Scrims are the blue paper (base) or its deeper footer band (soft/strong). */
-  --scrim-soft: rgb(11 35 64 / 0.35);
-  --scrim-strong: rgb(11 35 64 / 0.7);
-  --scrim-base-35: rgb(15 43 76 / 0.35);
-  --scrim-base-90: rgb(15 43 76 / 0.9);
-  --scrim-base-98: rgb(15 43 76 / 0.98);
-
-  /* Navy-black, not black: shadows on blue paper still read as blue. */
-  --shadow-black-40: rgb(4 14 28 / 0.45);
-  --shadow-black-50: rgb(4 14 28 / 0.55);
-}
-
-/* ── Print shadows ──
-   The manual is printed, not lit. Depth comes from a hard offset in ink, the
-   way one sheet laid over another throws its edge, never from a blurred glow:
-   zero blur is the point, since a soft edge reads as a screen effect. Three
-   steps -- resting, raised, floating -- and nothing else casts a shadow. */
-:root {
-  --print-shadow-color: rgb(21 23 28 / 0.22);
-  --shadow-print-sm: 2px 2px 0 var(--print-shadow-color);
-  --shadow-print: 4px 4px 0 var(--print-shadow-color);
-  --shadow-print-lg: 6px 6px 0 var(--print-shadow-color);
-}
-
-.dark {
-  /* Darker than the blue paper, so the offset reads as a sheet's shadow. */
-  --print-shadow-color: rgb(4 14 28 / 0.6);
-}
-
-/* ── Paper sheet ──
-   The nav floats as a printed tab strip: an opaque sheet with a line-art edge
-   and a print shadow. It was liquid glass that blurred whatever lay behind
-   it; a manual has no glass, and an opaque sheet also stops the content
-   scrolling under the nav from bleeding through it. */
-.sheet-surface {
-  background: var(--color-card-surface);
-  border: 1px solid var(--color-card-border);
-  box-shadow: var(--shadow-print-sm);
-}
-
-/* The moving pill behind the current nav link or active sub-tab. Sits under
-   the labels (z-0 vs z-10) and animates via left/width. Flat, with no shadow
-   of its own: the active item reads as inked rather than raised. */
-.tab-pill {
-  /* Mixed toward the sheet rather than toward transparent, so the fill reads
-     the same on the nav sheet as it does straight on the page. */
-  background: var(--sheet-brand-14);
-  /* Full-strength brand, not a 30% mix. The pill is the only thing marking
-     which item is active, so its edge is a UI component boundary under
-     SC 1.4.11 and needs 3:1 against what it sits on -- the mix measured
-     1.54:1 on light and 1.44:1 on dark. Shared by the page nav and the
-     About sub-tabs, so this fixes both. */
-  border: 1px solid var(--color-brand);
-}
-
-/* ── Font overrides ──
-   !important so the class still wins over an inline font-family on the same
-   element, which the utility alone (layered, not important) would lose to. */
-.font-mono {
-  font-family: var(--font-mono) !important;
-}
-
-/* Fades the hard left/right cut where marquee content enters and exits.
-   A static mask beats ScrollFade's scroll listeners here: a marquee always
-   overflows both edges, so the fades are never conditional. */
-.edge-fade-x {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-
-/* ── Interaction states ──
-   These replace imperative `e.currentTarget.style.X = ...` handlers. Doing it
-   in CSS means keyboard users get the same affordance as mouse users, which
-   the JS versions never provided (they only listened for mouse events). */
-
-/* ── Sheet tints ──
-   The opaque counterpart of --tint-brand-*: the spot ink printed onto a
-   sheet rather than a film over whatever lies behind it. Anything that sits
-   on the drafting grid takes these, so the grid never runs through a
-   control. */
-:root {
-  --sheet-brand-05: color-mix(in srgb, var(--color-brand) 5%, var(--color-card-surface));
-  --sheet-brand-06: color-mix(in srgb, var(--color-brand) 6%, var(--color-card-surface));
-  --sheet-brand-07: color-mix(in srgb, var(--color-brand) 7%, var(--color-card-surface));
-  --sheet-brand-08: color-mix(in srgb, var(--color-brand) 8%, var(--color-card-surface));
-  --sheet-brand-10: color-mix(in srgb, var(--color-brand) 10%, var(--color-card-surface));
-  --sheet-brand-14: color-mix(in srgb, var(--color-brand) 14%, var(--color-card-surface));
-  --sheet-brand-15: color-mix(in srgb, var(--color-brand) 15%, var(--color-card-surface));
-}
-
-/* ── Fields ──
-   One recipe for every input (the contact form applies the same values
-   through its own classes): an ink-line box on an opaque sheet, and a focus
-   state that stands out from that resting line -- solid spot ink plus a 3px
-   halo. A tinted border alone measured 1.6-2.3:1 against the page, under the
-   3:1 a focus indicator needs. */
-.field-interactive,
-.filter-select {
-  background: var(--color-card-surface);
-  border: 1px solid var(--color-card-border);
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-}
-.field-interactive:hover,
-.filter-select:hover {
-  border-color: var(--color-card-border-strong);
-}
-.field-interactive:focus-visible,
-.filter-select:focus-visible {
-  outline: none;
-  border-color: var(--color-brand);
-  box-shadow: 0 0 0 3px var(--tint-brand-25);
-}
-/* Preflight's 50% currentColor placeholder measured 2.9:1. */
-.field-interactive::placeholder {
-  color: var(--color-ink-faint);
-  opacity: 1;
-}
-.filter-select {
-  color: var(--color-ink-dim);
-}
-.filter-select[data-active] {
-  color: var(--color-brand-text);
-  border-color: var(--color-brand);
-  background: var(--sheet-brand-10);
-}
-
-/* Icon button that tints on interaction */
-.icon-btn {
-  color: var(--color-ink-dim);
-  transition: color 0.2s ease;
-}
-.icon-btn:hover,
-.icon-btn:focus-visible {
-  color: var(--color-brand-text);
-}
-
-/* Filter chip -- an applied filter value, removed by clicking it. */
-.filter-chip {
-  color: var(--color-ink-dim);
-  border: 1px solid var(--color-card-border);
-  background: var(--color-card-surface);
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-.filter-chip:hover,
-.filter-chip:focus-visible {
-  color: var(--color-brand-text);
-  border-color: var(--color-card-border-strong);
-}
-.filter-chip:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
-.filter-chip[data-applied] {
-  color: var(--color-brand-text);
-  border-color: var(--color-brand);
-  background: var(--sheet-brand-15);
-}
-
-/* Skill badge — a spot-ink tint printed on the sheet. */
-.skill-badge-interactive {
-  background: var(--sheet-brand-07);
-  border: 1px solid var(--tint-brand-25);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-.skill-badge-interactive:hover,
-.skill-badge-interactive:focus-visible {
-  background: var(--sheet-brand-15);
-  border-color: var(--color-brand);
-}
-
-/* Nav link */
-.nav-link {
-  color: var(--color-ink-dim);
-  transition: color 0.2s ease;
-}
-.nav-link:hover,
-.nav-link:focus-visible {
-  color: var(--color-ink-muted);
-}
-.nav-link[aria-current="true"] {
-  color: var(--color-brand-text);
-}
-
-/* ── Buttons ──
-   Three primitives cover every button-like control, so one role always
-   looks and moves the same way:
-     .btn-ink        the primary action, a flat spot-ink plate;
-     .btn-sheet      a secondary action, a sheet edged in line art;
-     .btn-sheet-icon the square icon version of .btn-sheet.
-   One radius for all three, the same as the fields. Hover and keyboard
-   focus share one lift toward the light, and :active presses the sheet flat
-   to the page. Link cards, the flow link and the cookie buttons keep their
-   own shapes but join the same motion below. */
-.btn-ink,
-.btn-sheet,
-.btn-sheet-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 10px;
+h1, h2, h3, h4 {
+  font-family: var(--f-display);
   font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease,
-              border-color 0.2s ease, color 0.2s ease;
+  line-height: 1.3;
+  margin: 0;
+  color: var(--c-fg);
 }
-.btn-ink {
-  color: var(--color-on-brand);
-  background: var(--color-brand-700);
-  border: 1px solid var(--color-brand-700);
-  box-shadow: var(--shadow-print-sm);
-}
-.btn-ink:hover {
-  background: var(--color-brand-900);
-  border-color: var(--color-brand-900);
-}
-.btn-sheet {
-  color: var(--color-ink);
-  background: var(--color-card-surface);
-  border: 1px solid var(--color-card-border);
-}
-.btn-sheet-icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  color: var(--color-ink-dim);
-  background: var(--color-card-surface);
-  border: 1px solid var(--color-card-border);
-}
-.btn-sheet:hover,
-.btn-sheet-icon:hover {
-  color: var(--color-brand-text);
-  background: var(--sheet-brand-08);
-  border-color: var(--color-card-border-strong);
-}
-.btn-ink:focus-visible,
-.btn-sheet:focus-visible,
-.btn-sheet-icon:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
+:lang(ja) :is(h1, h2, h3, h4) {
+  font-feature-settings: "palt";
+  letter-spacing: 0.04em;
 }
 
-/* Contact link card. An opaque sheet like the others: a translucent fill let
-   the drafting grid run straight through it. */
-.contact-card {
-  background: var(--color-card-surface);
-  border: 1px solid var(--color-card-border);
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+dl, dd { margin: 0; }
+
+a { color: var(--c-link); text-underline-offset: 0.2em; }
+
+:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
-.contact-card:hover,
-.contact-card:focus-visible {
-  background: var(--sheet-brand-06);
-  border-color: var(--color-card-border-strong);
+/* Controls only: sections carry tabindex="-1" as link targets, and a margin
+   on them would land every section a header-height low. The bottom margin
+   keeps a control tabbed to clear of the consent banner while it shows
+   (--banner-h is set by CookieBanner, and absent otherwise). */
+:is(a, button, input, textarea, select, summary, [tabindex]:not(section, main)):focus {
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+  scroll-margin-bottom: calc(var(--banner-h, 0px) + 16px);
+}
+/* Sections take focus only as the target of a skip or nav link. */
+:is(main, section)[tabindex="-1"]:focus { outline: none; }
+
+::selection { background: var(--t-ai); color: var(--t-on-ai); }
+
+.wrap {
+  width: min(var(--wrap), 100% - 2 * var(--gutter));
+  margin-inline: auto;
 }
 
-/* The shared motion. Hover and keyboard focus lift the same way, so keyboard
-   users get the affordance mouse users do; pressing flattens the sheet. The
-   :active rule comes last so it wins over hover at equal specificity. */
-.btn-ink:hover, .btn-ink:focus-visible,
-.btn-sheet:hover, .btn-sheet:focus-visible,
-.btn-sheet-icon:hover, .btn-sheet-icon:focus-visible,
-.contact-card:hover, .contact-card:focus-visible,
-.cookie-btn:hover, .cookie-btn:focus-visible {
-  transform: translate(-2px, -2px);
-  box-shadow: var(--shadow-print);
-}
-.btn-ink:active,
-.btn-sheet:active,
-.btn-sheet-icon:active,
-.contact-card:active,
-.cookie-btn:active,
-.flow-link:active {
-  transform: none;
-  box-shadow: none;
-}
-
-/* Rotating dashed ring on the portrait. Was el.style.animation. */
-.spin-slow {
-  animation: spin 12s linear infinite;
-}
-
-/* Hero terminal idle float. Was assigned via el.style.animation. */
-.terminal-float {
-  animation: terminalFloat 4s ease-in-out infinite;
-}
-
-/* Timeline "present" marker. Was assigned via el.style.animation, which
-   nothing could gate; as a class it is suppressed with the rest below. */
-.pulse-ring {
-  animation: pulse 2s ease-in-out infinite;
-}
-
-/* ── Cursor blink ── */
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-.cursor-blink {
-  animation: blink 1s step-end infinite;
-}
-
-/* ── Scrollbar ── */
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: var(--color-surface-alt); }
-::-webkit-scrollbar-thumb { background: var(--color-brand); border-radius: 4px; }
-
-/* ── Registration marks ──
-   The hero used to carry a dot field; on the drafting sheet it prints the
-   crosshair a press uses to line up a plate, one at every major grid
-   crossing. The mark is a mask, so its colour comes from the theme like
-   everything else, and the -60px offset centres each mark on a crossing. */
-.dot-grid {
-  /* The strength is in the colour, not an opacity class: on phones this layer
-     runs a scroll-driven opacity fade, and an animation overrides any opacity
-     set in a class, which printed the marks at full strength there. */
-  background-color: color-mix(in srgb, var(--color-brand) 30%, transparent);
-  -webkit-mask: var(--registration-mark) -60px -60px / var(--grid-major-step) var(--grid-major-step) repeat;
-  mask: var(--registration-mark) -60px -60px / var(--grid-major-step) var(--grid-major-step) repeat;
-}
-
-/* ── Card lift ──
-   Hover raises a card off the page: its print shadow steps up to the raised
-   offset and the line-art edge strengthens. No transform -- most cards sit in
-   scroll regions that clip their overflow, and a card shifted up or left
-   would lose its leading edge there. */
-.card-lift {
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.card-lift:hover,
-.card-lift:focus-within {
-  box-shadow: var(--shadow-print);
-  border-color: var(--color-card-border-strong) !important;
-}
-
-/* Window-chrome cards. The border is the card's edge against the page, so it
-   strengthens rather than disappears on interaction, and the card lifts the
-   same way .card-lift does. */
-.window-card {
-  border: 1px solid var(--color-card-border);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.window-card:hover,
-.window-card:focus-within {
-  border-color: var(--color-card-border-strong);
-  box-shadow: var(--shadow-print);
-}
-
-/* ── Spot ink ──
-   Accent type in the manual's spot colour. It replaces the Wings-of-Light
-   gradient, which a printed sheet cannot carry: one flat ink, and no drift. */
-.spot-text {
-  color: var(--color-brand-text);
-}
-
-/* ── Floating animation ── */
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
-}
-.float-anim {
-  animation: float 4s ease-in-out infinite;
-}
-
-/* ── Fade up ── */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* ── Motion migration helpers ── */
-@keyframes terminalFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 0.6; }
-  50% { transform: scale(2.2); opacity: 0; }
-}
-
-/* Skip link — visible only when focused, so keyboard users can jump past the
-   fixed nav without tabbing through it. */
 .skip-link {
   position: fixed;
-  top: 0;
-  left: 50%;
-  transform: translate(-50%, -120%);
-  z-index: 10000;
-  padding: 10px 18px;
-  border-radius: 0 0 10px 10px;
-  /* The measured fill/label pair. A hardcoded white label would sit at
-     1.6:1 on Blueprint's pale cyan fill. */
-  background: var(--color-brand-700);
-  color: var(--color-on-brand);
-  font-size: 0.85rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: transform 0.15s ease;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--t-ai);
+  color: var(--t-on-ai);
+  font-size: 0.875rem;
+  transform: translateY(-200%);
 }
-.skip-link:focus-visible,
-.skip-link:focus {
-  transform: translate(-50%, 0);
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
+.skip-link:focus { transform: none; }
 
-/* ── Paper surface ──
-   The page is a sheet of drafting stock: a fine grid with a heavier rule every
-   fifth line, printed in the spot blue on Manual and in white on Blueprint,
-   under a faint fibre grain. The rules are gradients and the grain and marks
-   are inline SVG, so all of it themes itself. A file under public/ would have
-   meant baking Astro's BASE_URL into CSS, which does not resolve under
-   base: '/the-portfolio/'. */
-:root {
-  --grid-step: 24px;
-  --grid-major-step: 120px;
-  /* Faint enough that body copy printed over a rule stays easy to read. */
-  --grid-minor: color-mix(in srgb, var(--color-brand) 4.5%, transparent);
-  --grid-major: color-mix(in srgb, var(--color-brand) 8.5%, transparent);
-  /* Fractal noise with its alpha capped at 7% inside the SVG (peaking near
-     6.4%), so the grain reads the same over either paper and needs no blend
-     mode. Page text is measured against it: see the "on grid + grain" ratios
-     in the palette comments. */
-  --paper-grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'240'%20height%3D'240'%3E%3Cfilter%20id%3D'g'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.9'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200.07%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23g)'%2F%3E%3C%2Fsvg%3E");
-  --registration-mark: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'120'%20height%3D'120'%3E%3Cg%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.25'%3E%3Cpath%20d%3D'M60%2052v16M52%2060h16'%2F%3E%3Ccircle%20cx%3D'60'%20cy%3D'60'%20r%3D'4.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+.mono,
+.chapter-slate,
+.hero-eyebrow,
+.work-meta,
+.works-count,
+.tag-list li,
+.kpi dt {
+  font-family: var(--font-mono);
 }
 
-.dark {
-  --grid-minor: rgb(255 255 255 / 0.045);
-  --grid-major: rgb(255 255 255 / 0.09);
+/* Numbers set in the display face use lining figures: Cormorant's default
+   old-style figures read as lowercase letters ("o1") at display sizes. */
+.kpi dd,
+.about-stat dd,
+.method-step-no,
+.journey-year,
+.page-404-code {
+  font-variant-numeric: lining-nums;
 }
 
-/* Fixed page backdrop -- the sheet itself, pinned behind everything. Content
-   scrolls over it, so it reads as depth rather than a panel that moves. */
-.site-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
+/* ---- Buttons and links -------------------------------------------------- */
 
-/* The sheet itself. Shared by the page backdrop, the pre-render veil and the
-   loading screen: when the loader lifts, the page underneath is the same
-   sheet with the same rules in the same places, so nothing re-draws. */
-.site-backdrop,
-.drafting-sheet {
-  background-color: var(--color-surface-base);
-  background-image:
-    var(--paper-grain),
-    linear-gradient(var(--grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
-    linear-gradient(var(--grid-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
-  background-size:
-    240px 240px,
-    var(--grid-major-step) var(--grid-major-step),
-    var(--grid-major-step) var(--grid-major-step),
-    var(--grid-step) var(--grid-step),
-    var(--grid-step) var(--grid-step);
-}
-
-/* Sections sit above the fixed backdrop and are transparent, so the sheet
-   shows through every one of them as they scroll over it: the paper stays
-   put and only the content moves. */
-.page-section {
-  position: relative;
-  z-index: 1;
-}
-
-/* ── Section viewport ──
-   The page is one scrolling document of four sections. Each is at least one
-   screen tall, its content centred in it, and grows with its content when that
-   is taller -- About, which holds the most, always does. Nothing in a section
-   is clipped or scrolled inside a box of its own: the page is the only
-   vertical scroller. (The Projects deck is the one tall section that does not
-   grow with its cards; it is as many screens tall as it has slides.)
-
-   svh, not vh or dvh: the small viewport is the one with a phone's URL bar
-   showing, so a one-screen section fits whichever state the bar is in, and
-   its height never changes mid-scroll as the bar slides away.
-
-   --nav-h is the floating pill plus its top offset. The pill floats over
-   whichever section is under it, so every section pads its top by it. */
-:root {
-  /* Measured at runtime by the header island and written back onto <html>,
-     so a change to either chrome cannot silently break a section's height.
-     The literals here are the correct values for the current markup and only
-     matter for the first paint and the no-JS case. */
-  --nav-h: 66px;
-  --footer-h: 61px;
-  --section-h: 100vh;
-  --panel-pad-y: clamp(0.75rem, 2.2vh, 1.75rem);
-  --panel-pad-x: clamp(1rem, 3vw, 2.5rem);
-  /* Clearance between the floating nav and the first thing in a section.
-     Kept separate from --panel-pad-y so tightening a short screen does not
-     push the eyebrow up under the pill. */
-  --panel-nav-gap: clamp(1.25rem, 3.5vh, 2.75rem);
-}
-
-@supports (height: 100svh) {
-  :root { --section-h: 100svh; }
-}
-
-.panel-viewport {
-  min-height: var(--section-h);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: calc(var(--nav-h) + var(--panel-nav-gap)) var(--panel-pad-x) var(--panel-pad-y);
-}
-
-/* Decoration that reaches past a section's side edges -- the hero's code
-   floaters, the About code sample -- is cut at the edge instead of widening
-   the page. Sideways only: clip in x leaves y visible, so nothing in a
-   section is ever cut off top or bottom. clip, not hidden, which would make
-   the section a scroll container and break the sticky Projects frame. */
-.page-section {
-  overflow-x: clip;
-}
-
-/* The last screen is Contact plus the footer. */
-#contact.panel-viewport {
-  min-height: calc(var(--section-h) - var(--footer-h));
-}
-
-.panel-inner {
-  gap: clamp(0.75rem, 2vh, 1.5rem);
-}
-
-/* ── Resting places ──
-   On a PC, scrolling settles on a one-screen section rather than wherever the
-   wheel stopped. Proximity, not mandatory: a reader who stops between two on
-   purpose is left where they are. About is no stop: it is read, not flipped
-   past, and a pull back to its top while reading would be the page fighting
-   the reader. Nor is the Projects deck: it steps one slide per gesture itself
-   (ProjectsGrid), and snap points would fight those steps. Phones scroll
-   freely. */
-@media (min-width: 768px) {
-  html { scroll-snap-type: y proximity; }
-  #home, #contact { scroll-snap-align: start; }
-  body > footer { scroll-snap-align: end; }
-}
-
-/* The nav floats over the top of whichever section is under it. Sections pad
-   themselves clear of it and align to the very top of the screen, so the page
-   takes no scroll-padding (that would land every section a nav-height low).
-   What the pill can still cover is a control the browser scrolls to by
-   itself: Shift+Tab back up the page parks the focused control at the top
-   edge, behind the pill (SC 2.4.11). A scroll margin on the controls keeps
-   them below it without moving the sections. */
-main :is(a[href], button, input, textarea, select, [tabindex]):not(.page-section, [role="tabpanel"]) {
-  scroll-margin-top: calc(var(--nav-h) + 0.5rem);
-}
-
-/* ── Section scroll choreography ──
-   Each section carries a view timeline (--section), and the About
-   sub-sections and Journey stages carry their own. Everything here scrubs
-   against those, so the motion *is* the scroll -- reversing reverses it.
-
-   Entrances run over the entry range (top edge in at the bottom of the
-   screen, until the section has fully arrived) and exits over the exit
-   range, so they hold for a section of any height: a tall About finishes
-   entering as its top reaches the top of the screen, and is at rest all the
-   way down. Keyframes have one explicit end each; the other end is the
-   element's own resting style, so anything measured at rest is never
-   mid-animation.
-
-   Each section moves in its own way:
-     Home      leaves only. The copy lags the scroll and recedes while the
-               config card tilts away faster and the code floaters drift off
-               at their own rates -- three depths over one still sheet.
-     About     the heading slides in from the margin; each sub-section's
-               title follows it in and its body rises as that sub-section
-               arrives; the Journey track fills in as the reader scrolls
-               down it; the code sample drifts behind Profile in parallax.
-     Projects  the frame is raised from flat as the section arrives, like a
-               drawing lifted off the desk; then the deck scales its slides
-               in and out (ProjectsGrid).
-     Contact   the heading drops into place and the two columns close in from
-               either side.
-
-   Keyframes use plain from/to, never timeline-range selectors
-   (`entry 0% {...}`): esbuild's CSS minifier warns on those.
-
-   Scroll-linked motion is motion, so all of it is gated on no-preference.
-   Browsers without scroll-driven animations get still sections; the reveals
-   inside them (useRevealed) still play as each one arrives. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .page-section {
-      view-timeline: --section block;
-    }
-
-    /* Home */
-    .hero-copy,
-    .hero-visual,
-    .hero-floater {
-      animation: linear both;
-      animation-timeline: --section;
-      animation-range: exit 0% exit 100%;
-    }
-    .hero-copy { animation-name: heroCopyOut; animation-range: exit 10% exit 100%; }
-    .hero-visual { animation-name: heroVisualOut; animation-range: exit 5% exit 100%; }
-    .hero-floater { animation-name: heroFloaterOut; }
-
-    @keyframes heroCopyOut {
-      to { opacity: 0; transform: translateY(24vh) scale(0.94); }
-    }
-    @keyframes heroVisualOut {
-      to { opacity: 0; transform: translateY(-14vh) rotate(-4deg) scale(0.92); }
-    }
-    @keyframes heroFloaterOut {
-      to { opacity: 0; transform: translateY(calc(-1 * var(--drift, 24vh))); }
-    }
-
-    /* About */
-    #about .section-head {
-      animation: fromMargin linear both;
-      animation-timeline: --section;
-      animation-range: entry 10% entry 60%;
-    }
-    .about-sub {
-      view-timeline: --sub block;
-    }
-    .about-sub-head {
-      animation: fromMargin linear both;
-      animation-timeline: --sub;
-      animation-range: entry 0% entry 40%;
-    }
-    .about-sub-body {
-      animation: riseIn linear both;
-      animation-timeline: --sub;
-      animation-range: entry 5% entry 50%;
-    }
-    .about-code-backdrop {
-      animation: codeDrift linear both;
-      animation-timeline: --sub;
-      animation-range: cover 0% cover 100%;
-    }
-
-    @keyframes fromMargin {
-      from { opacity: 0; transform: translateX(-7vw); }
-    }
-    @keyframes riseIn {
-      from { opacity: 0; transform: translateY(8vh); }
-    }
-    /* Centred on the backdrop's own resting transform, at the middle of the
-       pass, when Profile sits mid-screen. */
-    @keyframes codeDrift {
-      from { transform: translateY(calc(-50% + 16vh)) rotate(-5deg); }
-      to   { transform: translateY(calc(-50% - 16vh)) rotate(1deg); }
-    }
-
-    /* Projects */
-    #projects .section-stage {
-      animation: stageRaise linear both;
-      animation-timeline: --section;
-      animation-range: entry 0% entry 90%;
-      transform-origin: 50% 100%;
-    }
-    @keyframes stageRaise {
-      from { opacity: 0; transform: perspective(1400px) rotateX(18deg) translateY(10vh); }
-    }
-
-    /* Contact */
-    #contact .section-head {
-      animation: dropIn linear both;
-      animation-timeline: --section;
-      animation-range: entry 10% entry 80%;
-    }
-    #contact .contact-col-info,
-    #contact .contact-col-form {
-      animation: linear both;
-      animation-timeline: --section;
-      animation-range: entry 20% entry 90%;
-    }
-    #contact .contact-col-info { animation-name: fromLeft; }
-    #contact .contact-col-form { animation-name: fromRight; }
-
-    @keyframes dropIn {
-      from { opacity: 0; transform: translateY(-4vh) scale(0.96); }
-    }
-    @keyframes fromLeft {
-      from { opacity: 0; transform: translateX(-8vw); }
-    }
-    @keyframes fromRight {
-      from { opacity: 0; transform: translateX(8vw); }
-    }
-  }
-}
-
-/* The About code block as backdrop: a decorative sample rather than something
-   read line by line, so it sits behind Profile, offset and dimmed. Hidden
-   below lg, where there is no room to spend on decoration. */
-.about-code-backdrop {
-  position: absolute;
-  right: -4%;
-  top: 50%;
-  transform: translateY(-50%) rotate(-2deg);
-  width: min(560px, 52%);
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.12;
-  display: none;
-  -webkit-mask-image: linear-gradient(to left, #000 40%, transparent 100%);
-  mask-image: linear-gradient(to left, #000 40%, transparent 100%);
-}
-@media (min-width: 1024px) {
-  .about-code-backdrop { display: block; }
-}
-.dark .about-code-backdrop { opacity: 0.16; }
-
-/* The logo doubles as the Home control, so it needs the same active and focus
-   affordances the tabs have. */
-.logo-home:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 3px;
-}
-.logo-home[aria-current="true"] > div {
-  box-shadow: 0 0 0 3px var(--tint-brand-25);
-}
-
-/* ── Next-section link ──
-   The onward step at the foot of each panel. Understated at rest so it does
-   not compete with the panel's own content, and it commits on hover. */
-.next-section-link {
-  border: 1px solid transparent;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-.next-section-link:hover,
-.next-section-link:focus-visible {
-  background: var(--tint-brand-08);
-  border-color: var(--tint-brand-25);
-}
-.next-section-link:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-}
-
-.next-section-arrow {
-  transition: transform 0.2s ease;
-}
-.next-section-link:hover .next-section-arrow,
-.next-section-link:focus-visible .next-section-arrow {
-  transform: translateX(3px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .next-section-link,
-  .next-section-arrow { transition: none; }
-}
-
-/* The card's media box. Declared here rather than inline so the short-viewport
-   rules below can actually reach it -- an inline style would outrank them. */
-.project-media { aspect-ratio: 16 / 9; }
-
-/* ── Project description popup ──
-   A card's full description, with its role and via line, in a tooltip over
-   the card: hover or focus on a PC, tap-and-hold on a touch screen. Printed
-   like every floating sheet here -- opaque, edged in the card's accent, on a
-   hard print shadow -- and set wide enough for a paragraph rather than a
-   label. Unlayered, so it outranks the tooltip primitive's utilities. */
-.project-tip {
-  z-index: 65;
-  max-width: min(26rem, calc(100vw - 2rem));
-  padding: 0.8rem 0.95rem;
-  border-radius: 0.75rem;
-  color: var(--color-ink);
-  font-size: 0.8rem;
-  text-align: left;
-  text-wrap: pretty;
-}
-.project-tip-title {
-  margin: 0 0 0.3rem;
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--color-ink);
-}
-.project-tip-desc {
-  margin: 0;
-  line-height: 1.6;
-  color: var(--color-ink-dim);
-}
-.project-tip-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.9rem;
-  margin: 0.6rem 0 0;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--color-card-border);
-  font-size: 0.66rem;
-  color: var(--color-ink-dim);
-}
-
-/* "Tap and hold to see description": only where there is no hover to find
-   the popup by. A resting finger would otherwise select the card's text or
-   raise the phone's own menu for the screenshot, so both are turned off on
-   the card there. */
-.project-hold-hint {
-  display: none;
-}
-@media (hover: none) {
-  .project-hold-hint {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    /* The hint wraps; the link beside it keeps its one line. */
-    flex: 1 1 auto;
-    min-width: 0;
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    line-height: 1.3;
-    color: var(--color-ink-faint);
-  }
-  .project-card {
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
-  }
-}
-
-/* ── Project filters and view toggle ── */
-
-/* Search and filters share one row on PC and wrap on a phone. Sized in CSS
-   rather than inline so the phone rules below can reach them. */
-.projects-search {
-  padding-block: 0.5rem;
-  font-size: 0.8rem;
-}
-
-/* The filter box: a button dressed as the closed select it replaces, holding
-   "key: value", a "+n" when more than one value is chosen, and a caret. Its
-   field look (sheet, ink edge, focus halo) comes from the .filter-select rules
-   under "Fields". */
-.filter-select {
+.btn-pill,
+.btn-line {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  min-width: 0;
-  max-width: 14rem;
-  padding: 0.35rem 0.5rem 0.35rem 0.6rem;
-  border-radius: 0.5rem;
-  font-size: 0.72rem;
-  line-height: 1.3;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.filter-select-key {
-  flex-shrink: 0;
-}
-/* The value gives way first, so the key and the count always survive. */
-.filter-select-value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.filter-select-more {
-  flex-shrink: 0;
-  padding: 0 0.3rem;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 44px;
+  padding: 0.55em 1.5em;
   border-radius: 999px;
-  font-size: 0.62rem;
-  line-height: 1.45;
-  color: var(--color-on-brand);
-  background: var(--color-brand-700);
+  font: 500 0.9375rem/1.2 var(--f-body);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
 }
-.filter-select-caret {
-  flex-shrink: 0;
-  margin-left: auto;
-  transition: transform 0.2s ease;
+.btn-pill {
+  background: var(--t-ai);
+  color: var(--t-on-ai);
+  border: 1px solid var(--t-ai);
 }
-.filter-select[aria-expanded="true"] .filter-select-caret {
-  transform: rotate(180deg);
+.btn-pill:hover { background: var(--t-ai-deep); border-color: var(--t-ai-deep); }
+.band-theatre .btn-pill {
+  background: var(--t-on-theatre);
+  color: var(--t-theatre);
+  border-color: var(--t-on-theatre);
 }
-.filter-select[aria-expanded="true"] {
-  border-color: var(--color-brand);
+.band-theatre .btn-pill:hover { background: #ffffff; }
+.btn-pill-block { width: 100%; }
+.btn-line {
+  background: transparent;
+  color: var(--c-fg);
+  border: 1px solid var(--c-line);
 }
+.btn-line:hover { border-color: var(--c-fg); }
 
-/* The open list: a sheet lifted off the page on a hard print shadow, like
-   every other floating surface. It lives in a portal, so it sizes itself to
-   the screen through Radix's measured space rather than to any section. */
-.filter-popover {
-  z-index: 70;
-  width: max(var(--radix-popover-trigger-width), 13.5rem);
-  max-width: calc(100vw - 1.5rem);
-  max-height: min(20rem, var(--radix-popover-content-available-height));
+.text-link {
+  color: var(--c-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+.text-link:hover { text-decoration-thickness: 2px; }
+
+.tag-list {
   display: flex;
-  flex-direction: column;
-  padding: 0.35rem;
-  border-radius: 0.75rem;
-  background: var(--color-card-surface);
-  border: 1px solid var(--color-card-border-strong);
-  box-shadow: var(--shadow-print);
-  color: var(--color-ink);
-  transform-origin: var(--radix-popover-content-transform-origin);
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.tag-list li {
+  padding: 2px 10px;
+  border: 1px solid var(--c-rule);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.7;
+  color: var(--c-fg-2);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .filter-popover[data-state="open"] {
-    animation: filterPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+/* ---- Header ------------------------------------------------------------- */
+
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  /* Opaque paper: nothing scrolled under it shows through. */
+  background: var(--t-paper);
+  border-bottom: 1px solid var(--t-rule);
+}
+.site-header-bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 64px;
+}
+/* On PC the bar is one row at every width, in both languages: no entry
+   wraps inside itself and the nav never takes a second row (the Japanese
+   labels are the longer; tests/e2e/header.spec.ts sweeps the widths). */
+.site-logo {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: 0.32em;
+  color: var(--t-ink);
+  text-decoration: none;
+}
+.site-nav { margin-left: auto; }
+.site-nav ul { display: flex; gap: 4px 22px; flex-wrap: wrap; }
+.site-nav a {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  padding: 10px 0;
+  color: var(--t-ink);
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+.site-nav a[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--t-shu);
+}
+.site-nav a:hover { color: var(--t-ai); }
+.site-header-tools { display: flex; flex-shrink: 0; align-items: center; gap: 16px; }
+.lang-switch {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  color: var(--t-ink);
+  text-decoration: none;
+}
+.lang-switch:hover { color: var(--t-ai); }
+.site-header-cta { min-height: 40px; padding-inline: 1.25em; font-size: 0.875rem; white-space: nowrap; }
+.menu-toggle { display: none; }
+@media (min-width: 768px) {
+  .site-nav ul { flex-wrap: nowrap; }
+}
+/* A narrow PC (an iPad held upright) tightens the spacing so the Japanese
+   row still fits at 768px. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .site-header-bar { gap: 16px; }
+  .site-nav ul { column-gap: 14px; }
+  .site-header-tools { gap: 4px; }
+}
+.ja-hint {
+  border-top: 1px solid var(--t-rule);
+  padding: 6px var(--gutter);
+  text-align: center;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 767px) {
+  .site-header-bar { gap: 12px; min-height: 56px; }
+  .site-header-cta { display: none; }
+  .site-header-tools { margin-left: auto; gap: 4px; }
+  /* The menu button needs script to do anything, so it shows only with it. */
+  .js .menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--t-ink);
+    cursor: pointer;
+  }
+  .menu-toggle-lines,
+  .menu-toggle-lines::before,
+  .menu-toggle-lines::after {
+    display: block;
+    width: 22px;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform 0.25s, opacity 0.25s;
+  }
+  .menu-toggle-lines { position: relative; }
+  .menu-toggle-lines::before,
+  .menu-toggle-lines::after { content: ""; position: absolute; left: 0; }
+  .menu-toggle-lines::before { top: -7px; }
+  .menu-toggle-lines::after { top: 7px; }
+  .site-header[data-open="true"] .menu-toggle-lines { background: transparent; }
+  .site-header[data-open="true"] .menu-toggle-lines::before { transform: translateY(7px) rotate(45deg); }
+  .site-header[data-open="true"] .menu-toggle-lines::after { transform: translateY(-7px) rotate(-45deg); }
+
+  /* The menu is the nav itself, opened over the page. Without script it never
+     closes, so it shows as a row under the bar instead (.js is set in the
+     head when script runs). That header is taller than the bar and nothing
+     measures it, so without script it is not fixed either: it sits at the top
+     of the page and scrolls away, and no section pads for it. */
+  .site-nav { order: 3; flex-basis: 100%; margin: 0; }
+  .site-header-bar { flex-wrap: wrap; }
+  html:not(.js) { --nav-h: 0px; }
+  html:not(.js) .site-header { position: relative; }
+  .js .site-nav {
+    position: fixed;
+    inset: var(--nav-h) 0 0;
+    display: none;
+    padding: 32px var(--gutter);
+    background: var(--t-paper);
+    overflow-y: auto;
+  }
+  .js .site-header[data-open="true"] .site-nav { display: block; }
+  .js .site-nav ul { flex-direction: column; gap: 0; }
+  .js .site-nav a {
+    display: block;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--t-rule);
+    font-family: var(--f-display);
+    font-size: 1.5rem;
+  }
+  .js .site-nav a[aria-current="true"]::after { left: auto; right: 0; bottom: 50%; }
+}
+/* The open menu is modal: the page under it does not scroll (Header.tsx also
+   makes it inert). */
+html.menu-open { overflow: hidden; }
+
+/* ---- Hero --------------------------------------------------------------- */
+
+.hero {
+  min-height: 100svh;
+  display: flex;
+  padding-top: var(--nav-h);
+  box-sizing: border-box;
+}
+.hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "copy vertical"
+    "kpis kpis";
+  align-content: center;
+  gap: 48px 64px;
+  padding-block: 48px;
+}
+.hero-copy { grid-area: copy; display: grid; gap: 28px; justify-items: start; align-content: center; }
+.hero-eyebrow {
+  font-size: 0.8125rem;
+  letter-spacing: 0.16em;
+  color: var(--c-fg-2);
+}
+.hero-catch {
+  font-size: clamp(2.5rem, 7vw, 5.75rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  max-width: 13ch;
+  /* No one-word last line ("pixel."). */
+  text-wrap: balance;
+}
+.hero-lede { max-width: 34em; color: var(--c-fg-2); font-size: 1.0625rem; }
+.hero-vertical {
+  grid-area: vertical;
+  writing-mode: vertical-rl;
+  font-family: var(--f-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  letter-spacing: 0.24em;
+  color: var(--c-fg-2);
+  align-self: center;
+}
+
+/* Japanese: the catch is its own grid item. On PC it stands vertically
+   (tategaki) in the right-hand column, one phrase per column; on a phone it
+   reads across like any heading, its phrases running on. */
+.hero-ja .hero-inner { grid-template-areas: "copy catch" "kpis kpis"; }
+.hero-catch-vertical { grid-area: catch; }
+.hero-catch-vertical span { display: block; }
+/* .hero-ja raises these over the Japanese heading tracking (:lang(ja) h1). */
+@media (min-width: 768px) {
+  .hero-ja .hero-catch-vertical {
+    writing-mode: vertical-rl;
+    /* Bounded by the height too: the column is ten characters tall, and the
+       hero is one screen. */
+    font-size: clamp(2.25rem, min(3.8vw, 5svh), 3.75rem);
+    line-height: 1.6;
+    letter-spacing: 0.08em;
+    max-width: none;
+    justify-self: end;
+    align-self: center;
   }
 }
-@keyframes filterPopIn {
-  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+.hero-vertical span { display: block; }
+@media (max-width: 767px) {
+  .hero-ja .hero-inner { grid-template-areas: "catch" "copy" "kpis"; container-type: inline-size; }
+  /* Across on a phone: one phrase per line, never broken inside itself, and
+     sized so the longer phrase (ピクセル単位で形に。, ten characters at
+     1.04em each) fits the column at 360px. */
+  .hero-ja .hero-catch-vertical {
+    max-width: none;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    font-size: min(clamp(2.5rem, 7vw, 5.75rem), 100cqi / 10.8);
+  }
+  .hero-catch-vertical span { white-space: nowrap; }
 }
 
-.filter-popover-head {
+.kpi-strip {
+  grid-area: kpis;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--c-rule);
+  border-bottom: 1px solid var(--c-rule);
+}
+/* The number reads first but is the <dd>: it is moved above its label, and
+   the grid starts every number at the same height however its label wraps. */
+.kpi {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 20px 24px;
+}
+.kpi dd { order: -1; }
+.kpi + .kpi { border-left: 1px solid var(--c-rule); }
+.kpi dd {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1;
+}
+.kpi dt { font-size: 0.75rem; letter-spacing: 0.06em; color: var(--c-fg-2); }
+
+@media (max-width: 767px) {
+  .hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "kpis";
+  }
+  .hero-vertical { display: none; }
+  .kpi { padding: 16px 10px; }
+  .kpi dd { font-size: 2rem; }
+}
+
+/* ---- Chapters ----------------------------------------------------------- */
+
+.chapter {
+  position: relative;
+  /* Clips only sideways, so decoration past an edge cannot widen the page.
+     Never overflow: hidden -- that makes a scroll container, and breaks the
+     sticky and scroll-driven scenes the later phases add. */
+  overflow-x: clip;
+  padding-block: var(--chapter-pad);
+}
+.chapter > .band-theatre { padding-block: var(--chapter-pad); }
+
+.chapter-head {
+  position: relative;
+  margin-bottom: clamp(48px, 7vw, 96px);
+}
+.chapter-slate {
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  color: var(--c-signal);
+  margin-bottom: 16px;
+}
+.chapter-title {
+  position: relative;
+  display: grid;
+  align-items: end;
+}
+.chapter-title > * { grid-area: 1 / 1; }
+.chapter-ghost {
+  font-family: var(--f-display);
+  font-size: clamp(4rem, 15vw, 11rem);
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  color: var(--c-ghost);
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  transform: translateY(22%);
+}
+.chapter-ghost:lang(en) { text-transform: uppercase; letter-spacing: 0.08em; }
+/* On a phone the ghost fits the width: the longest (制作の進め方, MESSAGE)
+   would otherwise be cut at the right edge. */
+@media (max-width: 767px) {
+  .chapter-ghost { font-size: 14vw; }
+  .chapter-ghost:lang(ja) { font-size: 12vw; }
+}
+.chapter-title h2 {
+  position: relative;
+  font-size: clamp(2rem, 4.4vw, 3.25rem);
+}
+.chapter-lede {
+  margin-top: 20px;
+  max-width: 38em;
+  color: var(--c-fg-2);
+}
+
+/* ---- Message ------------------------------------------------------------ */
+
+.chapter-message { background: var(--t-paper-2); }
+.message-lines {
+  display: grid;
+  gap: 0.2em;
+  font-family: var(--f-display);
+  font-size: clamp(1.75rem, 4.2vw, 3.25rem);
+  line-height: 1.4;
+}
+.message-line { display: block; }
+.message-marquee {
+  margin-top: 48px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  color: var(--c-fg-2);
+}
+
+/* ---- Works -------------------------------------------------------------- */
+
+.chapter-works { padding-top: 0; }
+.works-subhead {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-fg-2);
+  margin-bottom: 24px;
+}
+/* Eight works: two across on PC, so every row is full. */
+.featured-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+@media (min-width: 768px) {
+  .featured-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.featured-item {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 28px;
+  background: var(--t-theatre-2);
+}
+@media (max-width: 767px) {
+  .featured-item { padding: 24px 20px; }
+}
+.featured-index { font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-signal); }
+.featured-title { font-size: 1.625rem; }
+/* Japanese titles are one long katakana word as often as not
+   (ネクストレベルホールディングス, fifteen characters): sized to the card so
+   the word fits on one line instead of splitting. */
+.featured-title:lang(ja) { font-size: min(1.625rem, max(1.125rem, 6cqi)); }
+.work-meta {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.75rem;
+  color: var(--c-fg-2);
+}
+.featured-desc { font-size: 0.9375rem; color: var(--c-fg-2); }
+.work-nolink { font-size: 0.875rem; color: var(--c-fg-2); }
+
+.works-index { padding-top: var(--chapter-pad); }
+.works-index-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.works-count { font-size: 0.8125rem; color: var(--c-fg-2); }
+.works-list { border-top: 1px solid var(--c-rule); }
+.works-row {
+  display: grid;
+  gap: 8px 24px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--c-rule);
+  font-size: 0.9375rem;
+}
+/* PC: the list owns the columns and every row is a subgrid of them, so the
+   columns line up down the whole list however wide a row's link cell is
+   ("No public link" is wider than "Visit site"). */
+@media (min-width: 768px) {
+  .works-list {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) auto;
+    column-gap: 24px;
+  }
+  .works-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+}
+.works-row-year { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--c-fg-2); }
+.works-row-title { font-family: var(--f-display); font-size: 1.1875rem; }
+.works-row-tags,
+.works-row-role { color: var(--c-fg-2); font-size: 0.8125rem; }
+@media (max-width: 767px) {
+  .works-row {
+    grid-template-columns: 3.5em minmax(0, 1fr);
+    grid-template-areas:
+      "year title"
+      ". tags"
+      ". role"
+      ". link";
+    gap: 2px 12px;
+  }
+  .works-row-year { grid-area: year; }
+  .works-row-title { grid-area: title; }
+  .works-row-tags { grid-area: tags; }
+  .works-row-role { grid-area: role; }
+  .works-row-link { grid-area: link; }
+}
+
+/* ---- Method ------------------------------------------------------------- */
+
+.method-headline {
+  font-family: var(--f-display);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  margin-bottom: 56px;
+}
+.method-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 40px 32px;
+}
+.method-step { display: grid; align-content: start; gap: 14px; padding-top: 20px; border-top: 1px solid var(--c-fg); }
+.method-step-no { font-family: var(--font-display); font-size: 2.75rem; line-height: 1; color: var(--c-signal); }
+.method-step-label { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.14em; color: var(--c-fg-2); margin-bottom: -10px; }
+.method-step-title { font-size: 1.375rem; }
+.method-step > p:not(.method-step-no, .method-step-label) { color: var(--c-fg-2); font-size: 0.9375rem; }
+
+/* ---- About -------------------------------------------------------------- */
+
+.chapter-about { background: var(--t-paper-2); }
+.about-sub + .about-sub { margin-top: var(--chapter-pad); }
+.about-sub-no { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.2em; color: var(--c-signal); }
+.about-sub-title { font-size: clamp(1.5rem, 3vw, 2.25rem); margin-top: 8px; }
+.about-sub-lede { margin-top: 8px; color: var(--c-fg-2); }
+.about-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 48px;
+  margin-top: 40px;
+}
+.about-bio { display: grid; gap: 1.2em; font-size: 1.0625rem; }
+.about-stats { display: grid; gap: 20px; align-content: start; }
+.about-stat { display: flex; flex-direction: column-reverse; gap: 2px; padding-bottom: 16px; border-bottom: 1px solid var(--c-rule); }
+.about-stat dd { font-family: var(--font-display); font-size: 2.5rem; line-height: 1.1; }
+.about-stat dt { font-size: 0.8125rem; color: var(--c-fg-2); }
+.signature { width: min(320px, 70%); margin-top: 48px; color: var(--t-ink); }
+.signature svg { display: block; width: 100%; height: auto; }
+@media (max-width: 767px) {
+  .about-profile { grid-template-columns: minmax(0, 1fr); }
+}
+
+.stack-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  margin-top: 40px;
+  border-left: 1px solid var(--c-rule);
+}
+.stack { display: grid; align-content: start; gap: 12px; padding: 8px 28px 28px; border-right: 1px solid var(--c-rule); }
+.stack-badge { font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-signal); }
+.stack-name { font-size: 1.5rem; }
+.stack-desc { color: var(--c-fg-2); font-size: 0.9375rem; }
+.extra-skills { display: grid; gap: 10px; margin-top: 32px; }
+.mindset-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 32px;
+  margin-top: 64px;
+}
+.mindset { display: grid; gap: 8px; align-content: start; }
+.mindset-no { font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-signal); }
+.mindset-title { font-size: 1.25rem; }
+.mindset p:last-child { color: var(--c-fg-2); font-size: 0.9375rem; }
+
+/* ---- Journey ------------------------------------------------------------ */
+
+.journey-list { border-top: 1px solid var(--c-rule); }
+.journey-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: 8px 48px;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--c-rule);
+}
+.journey-year { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3rem); line-height: 1; }
+.journey-body { display: grid; gap: 10px; }
+.journey-title { font-size: 1.5rem; }
+.journey-company { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--c-signal); }
+.journey-body > p:not(.journey-company) { color: var(--c-fg-2); max-width: 44em; }
+@media (max-width: 767px) {
+  .journey-stage { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Contact ------------------------------------------------------------ */
+
+/* At least a screen tall, so landing on #contact can put its top at the top
+   of the screen however short its content is; the footer follows below. */
+.chapter-contact { min-height: 100svh; box-sizing: border-box; }
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 64px;
+}
+.contact-copy { display: grid; gap: 20px; align-content: start; }
+.contact-headline { font-family: var(--f-display); font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.3; }
+.contact-lede { color: var(--c-fg-2); }
+.contact-facts { display: grid; gap: 8px; }
+.contact-facts div { display: flex; gap: 16px; font-size: 0.9375rem; }
+.contact-facts dt { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--c-fg-2); min-width: 7em; }
+.contact-status { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--c-signal); }
+.contact-direct-label { font-size: 0.8125rem; color: var(--c-fg-2); }
+.contact-direct { display: flex; gap: 24px; }
+@media (max-width: 767px) {
+  .contact-grid { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+}
+
+.contact-form { display: grid; gap: 20px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field { display: grid; gap: 8px; }
+.field label { font-size: 0.8125rem; letter-spacing: 0.04em; color: var(--c-fg-2); }
+.field input,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--c-fg);
+  font: inherit;
+  font-size: 1rem;
+}
+.field textarea { resize: vertical; min-height: 9em; }
+.field :is(input, textarea)::placeholder { color: var(--c-fg-2); opacity: 1; }
+.field :is(input, textarea):focus-visible { outline-offset: 0; border-color: var(--c-focus); }
+@media (max-width: 767px) {
+  .field-row { grid-template-columns: 1fr; }
+}
+/* Sized to its content: stretched to the copy column's height, its rows
+   spread apart and the buttons grew tall. */
+.contact-sent { display: grid; align-content: start; align-self: start; gap: 16px; padding: 32px; border: 1px solid var(--c-line); border-radius: 8px; }
+.contact-sent-title { font-family: var(--f-display); font-size: 1.75rem; line-height: 1.3; }
+.contact-sent-body { color: var(--c-fg-2); }
+.contact-sent-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---- Footer ------------------------------------------------------------- */
+
+.site-footer { background: var(--t-theatre); color: var(--t-on-theatre-2); border-top: 1px solid #2a3142; }
+/* While the consent banner shows, the page runs on by the height it covers,
+   so the last controls (the form's) can still scroll clear of it. */
+.site-footer { padding-bottom: var(--banner-h, 0px); }
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.2rem 0.4rem 0.35rem;
-  margin-bottom: 0.25rem;
-  border-bottom: 1px solid var(--color-card-border);
-  font-size: 0.66rem;
-  color: var(--color-ink-dim);
+  gap: 12px 24px;
+  padding-block: 24px;
+  font-size: 0.8125rem;
 }
-
-/* At least 24px tall for SC 2.5.8, even at this size. */
-.filter-popover-clear {
-  min-height: 24px;
-  padding: 0 0.35rem;
-  border-radius: 0.375rem;
-  font-size: 0.66rem;
-  color: var(--color-brand-text);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.filter-popover-clear:disabled {
-  color: var(--color-ink-faint);
-  text-decoration: none;
-  cursor: default;
-}
-.filter-popover-clear:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 1px;
-}
-
-/* position: relative, so an option's offsetTop is measured against the list
-   when the active one is kept in view. */
-.filter-listbox {
-  position: relative;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  margin: 0;
-  padding: 0.1rem;
-  list-style: none;
-  border-radius: 0.5rem;
-}
-.filter-listbox:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 1px;
-}
-
-.filter-option {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 2rem;
-  padding: 0.3rem 0.45rem;
-  border-radius: 0.45rem;
-  font-size: 0.74rem;
-  color: var(--color-ink-muted);
-  cursor: pointer;
-  user-select: none;
-}
-/* The active option is where the keys act: a printed tint, plus a spot-ink
-   bar at its left edge so it reads in greyscale and in forced colours. */
-.filter-option[data-active] {
-  background: var(--sheet-brand-08);
-  box-shadow: inset 2px 0 0 var(--color-brand);
-}
-.filter-option[data-empty] {
-  color: var(--color-ink-faint);
-}
-
-/* The checkbox: an ink-line box, filled with the spot ink when chosen. */
-.filter-check {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 0.25rem;
-  border: 1.5px solid var(--color-card-border-strong);
-  background: var(--color-card-surface);
-  color: transparent;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.filter-option[aria-selected="true"] .filter-check {
-  background: var(--color-brand-700);
-  border-color: var(--color-brand-700);
-  color: var(--color-on-brand);
-}
-.filter-option[aria-selected="true"] .filter-option-name {
-  color: var(--color-ink);
-  font-weight: 600;
-}
-
-.filter-option-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.filter-option-count {
-  flex-shrink: 0;
-  font-size: 0.66rem;
-  color: var(--color-ink-dim);
-}
-
-/* Search, the three boxes and the view toggle: one row on PC. */
-.projects-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-.projects-search-wrap {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-.projects-filter-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.projects-view-toggle {
-  flex-shrink: 0;
-}
-
-@media (min-width: 768px) {
-  .projects-toolbar { flex-wrap: nowrap; }
-}
-
-/* A phone puts the toggle beside the search and gives the three boxes the
-   whole second row, shared equally, each giving up its value text before the
-   key. */
-@media (max-width: 767px) {
-  .projects-filter-row {
-    order: 3;
-    flex: 1 0 100%;
-  }
-  /* The search bar is the least-used control in this row -- the three boxes
-     cover the actual browsing -- so it gives up the height and takes a smaller
-     face, leaving room for the boxes. */
-  .projects-search {
-    padding-block: 0.35rem;
-    font-size: 0.72rem;
-  }
-
-  .projects-filter-row .filter-select {
-    flex: 1 1 0;
-    max-width: none;
-    padding: 0.3rem 0.4rem 0.3rem 0.5rem;
-    font-size: 0.68rem;
-  }
-}
-
-.view-toggle-btn {
-  color: var(--color-ink-dim);
-}
-.view-toggle-btn:hover,
-.view-toggle-btn:focus-visible {
-  color: var(--color-brand-text);
-}
-.view-toggle-btn[aria-pressed="true"] {
-  background: var(--color-card-surface);
-  color: var(--color-brand-text);
-  /* Outlined like the other sheets rather than lifted on a soft shadow. */
-  box-shadow: 0 0 0 1px var(--color-card-border);
-}
-
-/* ── Journey ──
-   The career as a CI/CD run read top to bottom: the year and a node on one
-   track, each stage's card hung off it. Every stage before the present is
-   "passed" (a filled node), the present one is still "running". The marker
-   column narrows to the node alone on a phone, where the year moves into the
-   card. */
-.journey {
-  --marker-w: 7.25rem;
-  --node: 2.25rem;
-  --stage-gap: clamp(1rem, 2.6vh, 1.75rem);
-  /* A card wider than its prose measure only adds empty sheet. */
-  max-width: 66rem;
-  list-style: none;
-  margin: 0;
+.site-footer-name { font-family: var(--font-display); letter-spacing: 0.32em; color: var(--t-on-theatre); }
+.site-footer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.footer-link {
+  min-height: 44px;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--stage-gap);
-}
-
-.journey-stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--marker-w) minmax(0, 1fr);
-  gap: clamp(0.85rem, 2vw, 1.5rem);
-  align-items: start;
-}
-
-/* The track: from this stage's node down to the next one's, a faint rule
-   under a spot-ink fill (::after) that the scroll draws in -- see "Journey
-   track" in the choreography. Without that, the fill is simply there. */
-.journey-stage::before,
-.journey-stage::after {
-  content: "";
-  position: absolute;
-  left: calc(var(--marker-w) - var(--node) / 2);
-  top: calc(0.5rem + var(--node) / 2);
-  height: calc(100% + var(--stage-gap));
-  width: 2px;
-  margin-left: -1px;
-  pointer-events: none;
-}
-.journey-stage::before {
-  background: var(--tint-brand-30);
-}
-.journey-stage::after {
-  background: var(--color-brand);
-  transform-origin: top;
-}
-/* The run so far ends at the running stage. */
-.journey-stage[data-last]::before,
-.journey-stage[data-last]::after {
-  display: none;
-}
-
-.journey-marker {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.65rem;
-  padding-top: 0.5rem;
-}
-
-.journey-year {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--color-brand-text);
-}
-
-.journey-node {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: var(--node);
-  height: var(--node);
-  border-radius: 999px;
-  border: 2px solid var(--color-brand);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-}
-.journey-node[data-state="running"] {
-  border-color: var(--color-success);
-  background: var(--color-card-surface);
-  color: var(--color-success);
-  /* A flat ring printed around the node, not a glow under it. */
-  box-shadow: 0 0 0 5px var(--tint-success-20);
-}
-
-.journey-card {
-  border-radius: 1rem;
-  padding: clamp(1rem, 1.6vw, 1.5rem);
-  background: var(--color-card-surface);
-  border: 1px solid var(--color-card-border);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.journey-card:hover {
-  border-color: var(--color-card-border-strong);
-  box-shadow: var(--shadow-print);
-}
-.journey-card[data-state="running"] {
-  border-color: var(--color-brand);
-  box-shadow: var(--shadow-print-sm);
-}
-
-.journey-title {
-  font-size: clamp(1.2rem, 1rem + 0.6vw, 1.55rem);
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--color-ink);
-}
-.journey-company {
-  margin: 0.15rem 0 0.75rem;
-  font-size: 0.92rem;
-  color: var(--color-brand-text);
-}
-.journey-desc {
-  margin: 0 0 1rem;
-  max-width: 68ch;
-  font-size: clamp(0.95rem, 0.88rem + 0.25vw, 1.08rem);
-  line-height: 1.7;
-  color: var(--color-ink-dim);
-}
-
-/* The year is printed on the track at PC widths, so in the card it is for
-   assistive tech only; a phone's track has no room for it, so there it shows. */
-.journey-card-year {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@media (max-width: 767px) {
-  .journey {
-    --marker-w: var(--node);
-  }
-  .journey-year {
-    display: none;
-  }
-  .journey-card-year {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--color-brand-text);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    /* Journey track: each segment draws in as its stage crosses the screen. */
-    .journey-stage {
-      view-timeline: --stage block;
-    }
-    .journey-stage::after {
-      animation: trackFill linear both;
-      animation-timeline: --stage;
-      animation-range: entry 60% exit 20%;
-    }
-    @keyframes trackFill {
-      from { transform: scaleY(0); }
-    }
-  }
-}
-
-/* ── Phones (SP: 767px and below) ──
-   Tighter gutters and a smaller gap under the nav: every section pays them,
-   and a phone has the least width and height to give. */
-@media (max-width: 767px) {
-  :root {
-    --panel-pad-y: 1.25rem;
-    --panel-pad-x: 0.875rem;
-    --panel-nav-gap: 0.75rem;
-  }
-  .panel-inner {
-    gap: 0.75rem;
-  }
-
-  /* Projects: the count beside the heading restates the status line under
-     the search, and on a phone it wrapped to two lines beside the flow link. */
-  .projects-meta {
-    justify-content: flex-start;
-  }
-  .projects-meta > span {
-    display: none;
-  }
-}
-
-/* ── Hero registration marks ──
-   The marks print on the major crossings of the drafting grid. The grid is a
-   fixed layer, so marks that scrolled with the hero slid off their crossings
-   the moment the page moved. Where the browser can tie it to the scroll they
-   are pinned to the screen with the grid and faded out as the hero leaves, so
-   they never sit behind the rest of the page; elsewhere, and under reduced
-   motion, they stay inside the hero and leave with it. The section's clip
-   does not reach a fixed child, and the layer takes no pointer input. */
-.hero-marks {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .hero-marks {
-      position: fixed;
-      animation: heroMarksFade linear both;
-      animation-timeline: --section;
-      animation-range: exit 0% exit 80%;
-    }
-    @keyframes heroMarksFade {
-      to { opacity: 0; }
-    }
-  }
-}
-
-/* ── About sub-sections ──
-   About, Skills and Experience are one section in three numbered steps --
-   Profile, Arsenal, Journey -- read one after another, like the steps of an
-   instruction manual. Each opens with a step label, a display-face title and a
-   one-line lede over a printed rule, then its body. The section runs as long
-   as the three need. */
-.about-subs {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(3.5rem, 9vh, 6.5rem);
-  margin-top: clamp(1.75rem, 5vh, 3.5rem);
-}
-
-.about-sub {
-  position: relative;
-  /* Clear of the floating nav when scrolled to (go() in the tests, a link). */
-  scroll-margin-top: calc(var(--nav-h) + 1rem);
-}
-
-.about-sub-head {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 0.35rem;
-  margin-bottom: clamp(1.5rem, 3.5vh, 2.5rem);
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--color-card-border);
-}
-
-.about-sub-step {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.14em;
-  color: var(--color-brand-text);
-}
-
-.about-sub-title {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0;
-  font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.6rem);
-  font-weight: 700;
-  line-height: 1.1;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
-  color: var(--color-ink);
-}
-.about-sub-title > span {
-  font-size: 0.75em;
-}
-
-.about-sub-lede {
-  margin: 0;
-  max-width: 60ch;
-  font-size: clamp(0.98rem, 0.88rem + 0.35vw, 1.15rem);
-  color: var(--color-ink-dim);
-}
-
-.about-sub-body {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(1rem, 2.5vh, 1.5rem);
-}
-
-/* Profile: the portrait beside the copy on a wide screen, above it on a
-   narrow one. The prose is held to a readable measure. */
-.about-profile-grid {
-  display: grid;
-  gap: clamp(1.75rem, 4vw, 4rem);
-  align-items: center;
-}
-@media (min-width: 1024px) {
-  .about-profile-grid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  }
-}
-.about-profile-portrait {
-  display: flex;
-  justify-content: center;
-  min-width: 0;
-}
-.about-profile-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1.15rem;
-  min-width: 0;
-  max-width: 68ch;
-}
-
-/* ── Contact ──
-   The heading carried a flat mb-16 (64px). On PC that is deliberate air under a
-   short heading; a phone has to fit the heading, the links and the whole form
-   on one screen and cannot spend it. */
-.contact-heading {
-  margin-bottom: clamp(1rem, 4vh, 4rem);
-}
-
-/* The message box is the tallest single thing in the form. 144px is right when
-   the section has room; four lines still takes a real message, and the box
-   grows as you type. */
-.contact-textarea {
-  min-height: clamp(84px, 14vh, 144px);
-}
-
-/* The contact links: a stack on PC, beside the form. */
-.contact-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-/* Below lg the form takes the full width, so the links sit above it in one
-   row instead of a stack -- the stack cost ~130px of a screen that also has
-   to hold the whole form. */
-@media (max-width: 1023px) {
-  .contact-cards {
-    flex-direction: row;
-  }
-  .contact-cards > * {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  .contact-cards .contact-card {
-    height: 100%;
-  }
-}
-
-/* The heading and the grid centre as one group in the screen, rather than
-   the heading pinned at the top over a grid that ends half way down. The
-   inner frame sizes to its content and only shrinks -- turning its region
-   into a scroller -- when the screen is too short for it. */
-#contact .panel-inner {
-  flex: 0 1 auto;
-}
-
-@media (max-width: 767px) {
-  /* The sub-line under the contact headline is a full sentence of framing. It
-     is the first thing to go when the section has to fit a phone: the heading
-     above it already says what the section is. */
-  .contact-heading p:last-child {
-    display: none;
-  }
-
-  .contact-heading {
-    margin-bottom: 0.75rem;
-  }
-
-  /* The last few dozen pixels, taken from spacing rather than from any field
-     or label. */
-  .contact-grid {
-    gap: 0.6rem;
-  }
-
-  .contact-grid > div:first-child {
-    gap: 0.5rem;
-  }
-
-  /* Name and icon only; the address is what the link opens, and its text
-     would not fit a share of a phone row. */
-  .contact-cards .contact-card {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.3rem;
-    padding: 0.55rem 0.4rem;
-    text-align: center;
-  }
-  .contact-card-url {
-    display: none;
-  }
-}
-
-/* ── Projects deck (PC) ──
-   On PC the works are a deck of slides moved by the page's own vertical
-   scroll. The section is one screen tall per slide (--slides, set by
-   ProjectsGrid); the frame -- heading, controls, the slide and its pager --
-   sticks to the screen while the page scrolls through that height, and each
-   screen of scroll names the next slide. A wheel or swipe gesture moves
-   exactly one slide (ProjectsGrid). The cards themselves shrink out and grow
-   in on a timer, not with the scroll.
-
-   Until ProjectsGrid sets data-deck (without JS, on phones) the section is an
-   ordinary block that grows with its cards. */
-.projects-section {
-  position: relative;
-}
-
-#projects[data-deck] {
-  height: calc(var(--slides, 1) * var(--section-h));
-}
-
-#projects[data-deck] .projects-frame {
-  position: sticky;
-  top: 0;
-  height: var(--section-h);
-  min-height: 0;
-}
-
-#projects[data-deck] .projects-frame-inner {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-/* Short PC screens: the frame gives its spacing and a step of heading size
-   to the stage, so a slide keeps both rows. */
-@media (min-width: 768px) and (max-height: 820px) {
-  #projects .projects-head { margin-bottom: 0.5rem; }
-  #projects .projects-head h2 { font-size: clamp(1.5rem, 3vw, 2.1rem) !important; }
-  #projects .projects-head p { margin-bottom: 0.25rem; }
-  #projects .projects-controls,
-  #projects .projects-status { margin-bottom: 0.5rem; }
-  #projects .projects-pager { margin-top: 0.4rem; }
-}
-
-/* The stage takes what the frame has left; slides lie on top of each other
-   in it, the arriving one over the leaving one. */
-.projects-stage {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.projects-slide {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-  /* Rows are as tall as their cards, never taller than an even share of the
-     stage: ProjectsGrid picks the row count so a card can fit, and the
-     screenshot gives up the rest (below). */
-  grid-template-rows: repeat(var(--rows, 2), minmax(0, max-content));
-  align-content: center;
-  gap: 0.75rem;
-}
-.projects-slide[data-leaving] {
-  z-index: 0;
-}
-
-.projects-slide-item {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.projects-slide-item > .project-card {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 100%;
-}
-
-/* In a grid slide the screenshot is the part that yields height, so a row of
-   cards always fits the stage; the text and the link under it never do. */
-.projects-stage[data-view="grid"] .project-media {
-  flex: 0 1 auto;
-  min-height: 0;
-}
-
-/* The pager: a dot per slide (a 24px target around a small printed dot),
-   the slide count, and a cue to keep scrolling while there is more. */
-.projects-pager {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.9rem;
-  margin-top: 0.75rem;
-}
-.projects-pager ol {
-  display: flex;
-  align-items: center;
-  gap: 0.15rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.projects-pager-dot {
-  display: grid;
-  place-items: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 999px;
-  background: none;
   border: 0;
+  background: none;
+  color: var(--t-ai-on-dark);
+  font: inherit;
+  text-decoration: underline;
   cursor: pointer;
 }
-.projects-pager-dot::before {
-  content: "";
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--color-brand);
-  background: var(--color-card-surface);
-  transition: width 0.25s ease, background-color 0.2s ease;
-}
-.projects-pager-dot:hover::before {
-  background: var(--sheet-brand-15);
-}
-.projects-pager-dot[aria-current="true"]::before {
-  width: 1.6rem;
-  background: var(--color-brand);
-}
-.projects-pager-dot:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 1px;
-}
-.projects-pager-label {
-  font-size: 0.72rem;
-  color: var(--color-ink-dim);
-}
-.projects-pager-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.68rem;
-  color: var(--color-ink-dim);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .projects-pager-hint svg {
-    animation: scrollHintBob 1.6s ease-in-out infinite;
-  }
-}
-@keyframes scrollHintBob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(2px); }
-}
+.site-footer :focus-visible { outline-color: var(--t-ai-on-dark); }
 
-/* ── Projects rail (mobile grid view) ──
-   Cards slide right-to-left in one snap track instead of stacking. 40 cards one
-   per row made this the longest scroll on the site, and a phone-width card is
-   already full-bleed, so a vertical list gained nothing a swipe does not.
+/* ---- Cookie banner ------------------------------------------------------ */
 
-   The track is pulled out to the panel's edges so a card can sit centred with
-   its neighbours peeking in -- that peek is the affordance telling the reader
-   there is more sideways. */
-.projects-rail {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  margin-inline: calc(-1 * var(--panel-pad-x));
-  padding-inline: var(--panel-pad-x);
-  padding-bottom: 0.25rem;
-}
-
-.projects-rail::-webkit-scrollbar { display: none; }
-
-.projects-rail > * {
-  flex: 0 0 auto;
-  width: min(78vw, 320px);
-  scroll-snap-align: center;
-}
-
-/* A rail is horizontal; the reveal animation slides cards up from below, which
-   fights the direction of travel and leaves off-screen cards at opacity 0
-   until they are swiped to. The card is the reveal node itself. */
-.projects-rail > [data-reveal] {
-  opacity: 1 !important;
-  transform: none !important;
-}
-
-/* ── Rail scroll affordance ──
-   The peeking next card is the strongest hint, but it only reads as one once
-   you already suspect the row moves. Two explicit cues sit alongside it: the
-   track fades out at its right edge so cards visibly continue past it, and a
-   label says so outright until the reader starts swiping.
-
-   The fade is a mask on a wrapper rather than on the rail itself -- masking a
-   scroll container clips its content to the mask on every frame, which makes
-   the leading card fade in and out as it travels. */
-.projects-rail-wrap {
-  position: relative;
-  min-width: 0;
-}
-
-.projects-rail-wrap::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  right: calc(-1 * var(--panel-pad-x));
-  width: clamp(28px, 9vw, 52px);
-  pointer-events: none;
-  z-index: 2;
-  background: linear-gradient(to left, var(--color-surface-base), transparent);
-  opacity: 0.9;
-  transition: opacity 0.25s ease;
-}
-
-/* Once the rail has moved, the reader knows. Set by ProjectsGrid on scroll. */
-.projects-rail-wrap[data-scrolled]::after {
-  opacity: 0;
-}
-
-.projects-rail-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  color: var(--color-ink-faint);
-  transition: opacity 0.25s ease;
-}
-
-.projects-rail-wrap[data-scrolled] + .projects-rail-hint,
-.projects-rail-hint[data-scrolled] {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .projects-rail-hint-arrow {
-    animation: railHintNudge 1.6s ease-in-out infinite;
-  }
-}
-
-@keyframes railHintNudge {
-  0%, 100% { transform: translateX(0); }
-  50%      { transform: translateX(4px); }
-}
-
-
-/* ── Hero terminal card, compact (mobile) ──
-   The card was hidden below lg, which removed the strongest "this is a
-   developer" signal from the devices most visitors arrive on. It is back above
-   the copy, printed short: three lines, no run output, no float animation.
-
-   Sized against the measured slack in the phone hero -- 288px at 414x896 down
-   to 139px at 360x740 -- so it takes what is spare and no more. */
-/* A backdrop, not a card in the flow. In the flow it cost the hero ~155px of
-   the little height a phone has and pushed the copy down; behind the copy it
-   keeps the developer signal and costs nothing, which is the same trade the
-   About panel makes with its code block.
-
-   Pinned to the top of the hero, faded and masked out toward the bottom so the
-   headline reads over clean ground. aria-hidden already: it is a decorative
-   sample, and nothing in it is content a reader needs. */
-.hero-terminal-compact {
-  position: absolute;
-  /* Pinned to the bottom edge. It used to sit on a fixed offset into the hero's
-     lower half, which worked while the copy was top-aligned and left a deep
-     band of empty ground there; once the copy centred, that band halved and the
-     card ran up into the text by 49-127px. Sitting on the floor keeps it in
-     whatever space is actually left, whichever way the copy is aligned. */
-  bottom: 0;
-  left: var(--panel-pad-x);
-  right: var(--panel-pad-x);
-  width: auto;
-  z-index: 1;
-  pointer-events: none;
-  /* Lower than the About backdrop's 0.12: that one sits behind a portrait and
-     short paragraphs, this sits behind a 2.5rem headline and body copy that
-     have to stay legible over it. */
-  opacity: 0.1;
-  transform: rotate(-1.5deg);
-  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 55%, transparent 100%);
-}
-
-.dark .hero-terminal-compact {
-  opacity: 0.14;
-}
-
-.hero-terminal-compact-body {
-  padding: clamp(0.6rem, 1.6vh, 0.9rem) clamp(0.7rem, 3vw, 1rem);
-  font-size: clamp(0.62rem, 0.5rem + 0.7vw, 0.74rem);
-  line-height: 1.7;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.hero-terminal-compact-body::-webkit-scrollbar { display: none; }
-
-/* The stack array is the one line that can outrun a narrow screen; let the body
-   scroll rather than wrap it into a second line that costs height. */
-.hero-terminal-compact-line {
-  white-space: nowrap;
-}
-
-/* The backdrop costs no layout height, so a short viewport gains nothing by
-   hiding it -- but it does need somewhere empty to sit. Centring the hero copy
-   halved the band below it, so the threshold moved up: under ~800px tall the
-   copy reaches the floor and the card would sit on the text rather than behind
-   bare ground. Measured clearance at the cutoff: +8px at 390x844, -43px at
-   360x740. */
-@media (max-height: 800px) {
-  .hero-terminal-compact { display: none; }
-}
-
-/* ── Profile sizing ──
-   Profile was tuned to share one screen with two other views. As the first of
-   three sub-sections it is given the room to read at a comfortable size: a
-   larger portrait, body copy a step up from the rest of the page, and stats
-   that read as figures rather than footnotes. */
-
-.about-bio {
-  font-size: clamp(1rem, 0.86rem + 0.5vw, 1.25rem);
-  color: var(--color-ink-dim);
-  line-height: 1.75;
-  margin: 0;
-}
-
-/* The portrait drives its own rim and dashed ring off --portrait-size, so that
-   is the variable to set -- sizing the wrapper alone leaves the decorations at
-   their original size. By id: AboutImage sets a smaller default in a class. */
-#about-profile [class*="portrait-size"] {
-  --portrait-size: clamp(200px, 9rem + 12vw, 320px) !important;
-}
-
-/* Two stats, so two columns. */
-.stats-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 34rem;
-}
-
-.stat-card {
-  padding: clamp(0.85rem, 0.6rem + 0.6vw, 1.25rem) clamp(0.7rem, 0.5rem + 0.6vw, 1.1rem);
-}
-
-.stat-icon {
-  font-size: clamp(1.4rem, 1.1rem + 0.7vw, 1.9rem);
-  margin-bottom: 0.35rem;
-}
-
-.stat-value {
-  font-size: clamp(1.6rem, 1.2rem + 1.1vw, 2.4rem);
-  font-weight: 700;
-  line-height: 1.1;
-  font-family: var(--font-display);
-}
-
-.stat-label {
-  font-size: clamp(0.78rem, 0.7rem + 0.2vw, 0.9rem);
-  color: var(--color-ink-dim);
-  margin-top: 4px;
-  line-height: 1.3;
-}
-
-/* ── Arsenal ──
-   The three skill categories side by side, each a window card with its
-   badges, then the four working principles in a row beneath. */
-.skills-categories {
-  display: grid;
-  gap: 0.9rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (min-width: 768px) {
-  .skills-categories {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.skills-category-body {
-  padding: clamp(1rem, 1.4vw, 1.35rem);
-}
-
-.skills-category-title {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0 0 0.9rem;
-  font-family: var(--font-display);
-  font-size: clamp(1.2rem, 1rem + 0.5vw, 1.45rem);
-  font-weight: 700;
-  color: var(--color-ink);
-}
-
-.skills-category-count {
-  margin-left: auto;
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-card-border);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--color-ink-dim);
-}
-
-.skills-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.skills-mindset {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (min-width: 480px) {
-  .skills-mindset {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1024px) {
-  .skills-mindset {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* ── Cookie consent banner ──
-   Bottom-anchored paper sheet, the same material as the nav. Sits above the
-   sections but below the nav, so it never covers navigation.
-
-   Accept and Decline share a size and shape; only the fill differs. A banner
-   that makes declining harder than accepting is not valid consent under GDPR,
-   and it is the pattern every visitor has learned to resent. */
 .cookie-banner {
   position: fixed;
-  z-index: 55;
   left: 50%;
-  /* The footer is at the end of the document, not pinned, so there is only
-     the screen edge to clear. */
-  bottom: clamp(0.75rem, 2.5vh, 1.5rem);
+  bottom: 16px;
+  z-index: 60;
+  width: min(640px, calc(100% - 32px));
   transform: translateX(-50%);
-  width: min(560px, calc(100% - 1.5rem));
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
-  padding: 0.85rem 1rem;
-  border-radius: 14px;
-  background: var(--color-card-surface);
-  border: 1px solid var(--color-card-border);
-  box-shadow: var(--shadow-print);
+  display: grid;
+  gap: 16px;
+  padding: 20px 24px;
+  background: var(--t-paper);
+  color: var(--t-ink);
+  border: 1px solid var(--t-line);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px #1a1b1e1f;
+  font-size: 0.875rem;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .cookie-banner {
-    animation: cookieBannerIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-}
-
-@keyframes cookieBannerIn {
-  from { opacity: 0; transform: translate(-50%, 12px); }
-  to   { opacity: 1; transform: translate(-50%, 0); }
-}
-
-.cookie-banner-text {
-  flex: 1 1 15rem;
-  min-width: 0;
-  margin: 0;
-  font-size: 0.76rem;
-  line-height: 1.55;
-  color: var(--color-ink-dim);
-}
-
-.cookie-banner-actions {
-  display: flex;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
+.cookie-banner-actions { display: flex; gap: 12px; justify-content: flex-end; }
+/* Accept and Decline share size and shape; only the fill differs. A banner
+   that makes declining harder is not valid consent under GDPR. */
 .cookie-btn {
-  /* 2.25rem tall and 5rem wide clears the 24x24 CSS px minimum in SC 2.5.8. */
-  min-height: 2.25rem;
-  min-width: 5rem;
-  padding: 0.4rem 0.9rem;
+  min-width: 8em;
+  min-height: 44px;
+  padding: 0 20px;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  cursor: pointer;
-  color: var(--color-ink-muted);
-  background: var(--tint-white-05);
-  border: 1px solid var(--color-card-border);
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease,
-              transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.cookie-btn:hover {
-  color: var(--color-ink);
-  border-color: var(--color-card-border-strong);
-}
-
-.cookie-btn-accept {
-  color: var(--color-on-brand);
-  background: var(--color-brand-700);
-  border-color: var(--color-brand-700);
-}
-
-.cookie-btn-accept:hover {
-  background: var(--color-brand-900);
-  border-color: var(--color-brand-900);
-}
-
-.cookie-btn:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
-
-/* On a phone the banner spans the width and the buttons take a row of their
-   own, so neither is cramped against the copy. */
-@media (max-width: 480px) {
-  .cookie-banner {
-    padding: 0.8rem 0.9rem;
-  }
-
-  .cookie-banner-actions {
-    width: 100%;
-  }
-
-  .cookie-btn {
-    flex: 1;
-  }
-}
-
-/* Footer text control ("Cookie settings"). Underlined like a link because it
-   reads like one, and at least 24px tall for SC 2.5.8 even at footer size. */
-.footer-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 0 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  color: var(--color-ink-faint);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  background: none;
-  border: 0;
+  border: 1px solid var(--t-ai);
+  background: transparent;
+  color: var(--t-ai);
+  font: 500 0.875rem/1 var(--f-body);
   cursor: pointer;
 }
-.footer-link:hover {
-  color: var(--color-brand-text);
-}
-.footer-link:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
+.cookie-btn-accept { background: var(--t-ai); color: var(--t-on-ai); }
 
-/* ── Flow link ──
-   The forward step out of a section, and the one call to action a section
-   ends on, so it is printed to be found: a spot-ink plate with the on-brand
-   label (never hardcoded white: on Blueprint's pale plate that is ~1.6:1), a
-   full print shadow, and the arrow in a paper chip of its own. On hover the
-   plate lifts toward the light on a deeper shadow and the arrow eases on.
-   Sized well past the 24x24 minimum for SC 2.5.8. */
-.flow-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3rem;
-  padding: 0.55rem 0.6rem 0.55rem 1.4rem;
-  border-radius: 999px;
-  font-size: 0.98rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  color: var(--color-on-brand);
-  background: var(--color-brand-700);
-  border: 1px solid var(--color-brand-700);
-  box-shadow: var(--shadow-print);
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease,
-              box-shadow 0.2s ease, transform 0.2s ease;
-}
+/* ---- 404 ---------------------------------------------------------------- */
 
-/* A button with no arrow (the phone's "Show more") keeps even padding. */
-.flow-link:not(:has(svg)) {
-  padding-inline: 1.4rem;
+.page-404 {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 32px var(--gutter);
+  text-align: center;
 }
+.page-404-code { font-family: var(--font-display); font-size: clamp(4rem, 14vw, 8rem); line-height: 1; color: var(--t-shu); }
+.page-404-title { font-size: clamp(1.5rem, 4vw, 2.25rem); }
+.page-404-body { max-width: 40ch; color: var(--t-ink-2); }
+.page-404-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
 
-.flow-link svg {
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  padding: 0.45rem;
-  border-radius: 999px;
-  color: var(--color-brand-700);
-  background: var(--color-on-brand);
-  transition: transform 0.2s ease, color 0.2s ease;
-}
-
-.flow-link:hover,
-.flow-link:focus-visible {
-  color: var(--color-on-brand);
-  background: var(--color-brand-900);
-  border-color: var(--color-brand-900);
-  transform: translate(-2px, -2px);
-  box-shadow: var(--shadow-print-lg);
-}
-
-.flow-link:hover svg,
-.flow-link:focus-visible svg {
-  color: var(--color-brand-900);
-  transform: translateX(3px);
-}
-
-.flow-link:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 3px;
-}
-
-/* The flow link closes a section, so it gets air above it. */
-.flow-row {
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: clamp(1rem, 3vh, 2rem);
-}
-
-#about .flow-row {
-  margin-top: clamp(3rem, 8vh, 5.5rem);
-}
+/* ---- Motion preferences ------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .flow-link,
-  .flow-link svg { transition: none; }
-  .flow-link:hover svg,
-  .flow-link:focus-visible svg { transform: none; }
-}
-
-/* The mindset icon tile. */
-.mindset-icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  font-size: 1.15rem;
-}
-
-/* Mindset card copy. Sized in CSS rather than inline, so a media query could
-   ever reach it -- an inline style outranks every stylesheet rule. */
-.mindset-title { font-size: 1rem; }
-.mindset-desc  { font-size: 0.88rem; line-height: 1.5; }
-
-/* Arsenal badges. Sized in CSS, not inline, so the narrow rule below applies. */
-.skill-badge-lg {
-  padding: 9px 16px;
-  font-size: 0.86rem;
-}
-@media (max-width: 400px) {
-  .skill-badge-lg {
-    padding: 7px 12px;
-    font-size: 0.8rem;
-  }
-}
-
-/* ── Reduced motion ──
-   Nothing in this codebase honoured prefers-reduced-motion before this. The
-   JS animations are gated per-component via useReducedMotion; this covers the
-   CSS side, which nothing could reach otherwise.
-
-   The blanket rule neutralises transitions and any animation not named below,
-   including future ones. Infinite decorative loops are then stopped outright:
-   a shortened infinite animation still loops forever, so `animation: none` is
-   the only thing that actually stops them. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  /* Entrance reveals start from opacity 0 or an offset, and their end state
-     must never depend on a script running: a reveal that misfires (the hook
-     reporting late, an observer that never fires, a hydration error) would
-     leave content invisible. An important author declaration outranks both
-     the inline start values and any running animation in the cascade, so
-     tagged reveals are visible and in place from the first frame. */
-  [data-reveal] {
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
-  }
-
-  /* Purely decorative infinite loops — removed rather than shortened. */
-  .cursor-blink,
-  .float-anim,
-  .spin-slow,
-  .terminal-float,
-  .pulse-ring {
-    animation: none !important;
-  }
-
-  /* The blink cursor and pulse ring read as artefacts when frozen mid-cycle,
-     so settle them in their visible resting state. */
-  .cursor-blink {
-    opacity: 1;
-  }
-  .pulse-ring {
-    opacity: 0;
-  }
-
-  /* The marquee is translated by JS; without motion it should sit at rest and
-     let its content wrap instead of running off the edge. */
-  .edge-fade-x {
-    -webkit-mask-image: none;
-    mask-image: none;
   }
 }

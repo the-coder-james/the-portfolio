@@ -1,0 +1,32 @@
+---
+import { CHAPTERS, type Chapter } from "@/lib/content"
+import type { Lang } from "@/lib/i18n"
+
+/**
+ * A chapter's heading: the real <h2> in the page's language, with the same
+ * word in the other language set huge and faint behind it (the "bilingual
+ * mirror"). The ghost is decoration -- aria-hidden, and carrying its own lang
+ * so it gets the right face. The scene number reads like a film's slate.
+ */
+interface Props {
+  chapter: Chapter;
+  title: string;
+  ghost: string;
+  ghostLang: Lang;
+  lede?: string;
+  /** Light type for a dark (theatre) band. */
+  onDark?: boolean;
+}
+
+const { chapter, title, ghost, ghostLang, lede, onDark = false } = Astro.props;
+const number = String(CHAPTERS.indexOf(chapter) + 1).padStart(2, "0");
+---
+
+<header class:list={["chapter-head", { "on-dark": onDark }]}>
+  <p class="chapter-slate" aria-hidden="true">SC.{number}</p>
+  <div class="chapter-title">
+    <span class="chapter-ghost" aria-hidden="true" lang={ghostLang}>{ghost}</span>
+    <h2 id={`${chapter}-title`}>{title}</h2>
+  </div>
+  {lede && <p class="chapter-lede">{lede}</p>}
+</header>

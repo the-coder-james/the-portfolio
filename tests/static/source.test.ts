@@ -16,8 +16,9 @@ beforeAll(async () => {
 describe("ST-06 source invariants", () => {
   it("walks the module graph from the pages", () => {
     // Sanity: the graph must reach the islands, or every rule below is vacuous.
-    expect([...live].some((f) => f.endsWith("HeaderComponent.tsx"))).toBe(true);
-    expect([...live].some((f) => f.endsWith("ProjectCard.tsx"))).toBe(true);
+    expect([...live].some((f) => f.endsWith("Header.tsx"))).toBe(true);
+    expect([...live].some((f) => f.endsWith("ContactForm.tsx"))).toBe(true);
+    expect([...live].some((f) => f.endsWith("ja/data.json"))).toBe(true);
   });
 
   it("(a) no font family is named outside the @theme font tokens", () => {
@@ -40,7 +41,7 @@ describe("ST-06 source invariants", () => {
     expect(inv.backdropFilter).toEqual([]);
   });
 
-  it("(f) no hardcoded white text (on-brand flips per theme)", () => {
+  it("(f) no hardcoded white text (labels on a fill use the palette's on-* roles)", () => {
     expect(inv.hardcodedWhite).toEqual([]);
   });
 });

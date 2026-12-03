@@ -1,53 +1,31 @@
-// Navigation and settling. No fixed sleeps in specs: settle() waits for the
-// loading screen, fonts, hydration, finite animations and a still scroll.
+// Navigation and settling. No fixed sleeps in specs: settle() waits for
+// hydration, fonts, finite animations and a still scroll.
 import type { Page } from "@playwright/test";
 
-export type Section = "home" | "about" | "projects" | "contact";
-export type Sub = "profile" | "arsenal" | "journey";
-export interface State {
-  section: Section;
-  sub?: Sub;
-}
+export type Lang = "en" | "ja";
+export type Section = "home" | "message" | "works" | "method" | "about" | "journey" | "contact";
 
-/** Every view: four sections, About read as its three sub-sections. */
-export const STATES: State[] = [
-  { section: "home" },
-  { section: "about", sub: "profile" },
-  { section: "about", sub: "arsenal" },
-  { section: "about", sub: "journey" },
-  { section: "projects" },
-  { section: "contact" },
-];
+/** Every section of the page, in reading order. */
+export const SECTIONS: Section[] = ["home", "message", "works", "method", "about", "journey", "contact"];
 
-export const stateName = (s: State) => (s.sub ? `${s.section}/${s.sub}` : s.section);
-
-/** The element a state is about: an About sub-section, or a section. */
-export const targetOf = (s: State) => (s.sub ? `about-${s.sub}` : s.section);
-
-/** CSS selector for what is on screen in a state. */
-export const scopeOf = (s: State) => `#${targetOf(s)}`;
-
-/** One entry per section, for walks that cover a whole section at once. */
-export const SECTION_STATES: State[] = STATES.filter((s, i, all) => all.findIndex((t) => t.section === s.section) === i)
-  .map((s) => ({ section: s.section }));
+/** The page path of a language, relative to the base URL. */
+export const pathOf = (lang: Lang) => (lang === "en" ? "" : "ja/");
 
 const readiness = (page: Page) =>
   page.evaluate(() => ({
-    veil: !!document.getElementById("preboot-veil"),
-    loader: !!document.querySelector("[aria-label='Loading site']"),
     // client:idle islands wait for requestIdleCallback, which a loaded
     // machine can starve for several seconds.
+    readyState: document.readyState,
     unhydrated: [...document.querySelectorAll("astro-island[ssr]")].map((i) => (i.getAttribute("component-url") ?? "").split("/").pop()),
   }));
 
-/** Wait until the page is quiet: loader gone, hydrated, fonts in, motion done. */
+/** Wait until the page is quiet: hydrated, fonts in, motion done, scroll still. */
 export async function settle(page: Page, { timeout = 30_000 } = {}) {
   try {
+    // readyState first: straight after a navigation commits, the new document
+    // is still empty, so "no unhydrated island" would hold vacuously.
     await page.waitForFunction(
-      () =>
-        !document.getElementById("preboot-veil") &&
-        !document.querySelector("[aria-label='Loading site']") &&
-        !document.querySelector("astro-island[ssr]"),
+      () => document.readyState === "complete" && !!document.querySelector("astro-island") && !document.querySelector("astro-island[ssr]"),
       null,
       { timeout },
     );
@@ -55,18 +33,16 @@ export async function settle(page: Page, { timeout = 30_000 } = {}) {
     throw new Error(`page never became ready: ${JSON.stringify(await readiness(page))}`, { cause: e });
   }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  // A still scroll means two polls in a row at the same position. The last
-  // position is kept on window between polls, so forget the previous call's:
-  // straight after goBack() the first poll would otherwise match where the
-  // last settle() left off and pass before the scroll had even started.
+  // A still scroll means two polls in a row at the same position. Forget the
+  // previous call's last position first: straight after goBack() the first
+  // poll would otherwise match where the last settle() left off.
   await page.evaluate(() => {
     delete (window as unknown as { __qaLastY?: number }).__qaLastY;
   });
   await page.waitForFunction(
     () => {
       // Finite, time-based animations only: infinite decorative loops never
-      // end, and scroll-driven ones (the section choreography, view() and
-      // scroll() timelines) are "running" for as long as the page exists.
+      // end, and scroll-driven ones run for as long as the page exists.
       const running = document
         .getAnimations()
         .filter(
@@ -87,12 +63,26 @@ export async function settle(page: Page, { timeout = 30_000 } = {}) {
   );
 }
 
+/** Bring a section to the top of the screen on an already-loaded page. */
+export async function go(page: Page, section: Section) {
+  await page.evaluate((id) => {
+    const el = document.getElementById(id)!;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
+  }, section);
+  await settle(page);
+}
+
+/** Load a language's page on a section. */
+export async function open(page: Page, section: Section = "home", lang: Lang = "en") {
+  await page.goto(`${pathOf(lang)}#${section}`);
+  await settle(page);
+}
+
 /**
- * Scroll a state's whole target through the screen and back, the way a
- * reader would, so every reveal in it has fired: content below the fold waits,
- * unrevealed, until it is scrolled to.
+ * Scroll a section's whole height through the screen, the way a reader would,
+ * so anything that plays on arrival has played, then rest at its top.
  */
-export async function revealAll(page: Page, state: State) {
+export async function revealAll(page: Page, section: Section) {
   await page.evaluate(async (id) => {
     const frame = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
     const el = document.getElementById(id)!;
@@ -103,48 +93,23 @@ export async function revealAll(page: Page, state: State) {
       await frame();
       await frame();
     }
-  }, targetOf(state));
-  await go(page, state);
-}
-
-/** Land on a state on an already-loaded page, without a settle. */
-async function place(page: Page, state: State) {
-  await page.evaluate((id) => {
-    const el = document.getElementById(id)!;
-    // scroll-margin-top keeps an About sub-section clear of the nav.
-    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - margin, behavior: "instant" });
-  }, targetOf(state));
-}
-
-/** Load the page on a state: land on its section's hash, then its sub-section. */
-export async function open(page: Page, state: State = { section: "home" }) {
-  await page.goto(`#${state.section}`);
-  await settle(page);
-  if (state.sub) {
-    await place(page, state);
-    await settle(page);
-  }
-}
-
-/**
- * Bring a state to rest at the top of the screen on an already-loaded page --
- * where a nav link would leave it -- so its scroll choreography has finished
- * before anything is measured.
- */
-export async function go(page: Page, state: State) {
-  await place(page, state);
-  await settle(page);
+  }, section);
+  await go(page, section);
 }
 
 /** Top of a section relative to the viewport, rounded. */
 export const sectionTop = (page: Page, id: string) =>
   page.evaluate((i) => Math.round(document.getElementById(i)!.getBoundingClientRect().top), id);
 
-/** The section the nav marks as current (the logo stands for Home). */
+/** The section the header marks as current (the logo stands for Home). */
 export const currentSection = (page: Page) =>
   page.evaluate(() => {
-    const nav = document.querySelector("nav[aria-label='Primary']")!;
-    const cur = nav.querySelector("[aria-current='true']");
+    const cur = document.querySelector(".site-header [aria-current='true']");
     return cur?.getAttribute("href")?.replace(/^#/, "") ?? null;
   });
+
+/** On a phone the nav is behind the menu button: open it if it is closed. */
+export async function openMenuIfNeeded(page: Page) {
+  const toggle = page.locator(".menu-toggle");
+  if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+}

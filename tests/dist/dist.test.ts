@@ -9,11 +9,12 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import {
-  glassInCss, islandNesting, loadDist, missingPreloads, offBaseUrls, ogImage, sitemapUrls, themeScriptFirst,
+  glassInCss, islandNesting, langInfo, loadDist, missingPreloads, offBaseUrls, ogImage, sitemapUrls,
 } from "../../scripts/lib/dist.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const dirs = (process.env.QA_DIST ?? "dist,dist-e2e").split(",").map((d) => path.resolve(ROOT, d.trim()));
+const SITE = "https://the-coder-james.github.io/the-portfolio/";
 
 for (const dir of dirs) {
   const name = path.basename(dir);
@@ -27,21 +28,40 @@ for (const dir of dirs) {
       d = await loadDist(dir);
     });
 
-    it("ST-04 islands are never nested (depth 1)", () => {
-      const { count, max } = islandNesting(d.html);
-      expect(count).toBeGreaterThan(0);
-      expect(max).toBe(1);
+    it("ST-04 both language pages are built", () => {
+      expect(d.html.length).toBeGreaterThan(0);
+      expect(d.htmlJa.length).toBeGreaterThan(0);
+    });
+
+    it("ST-04 islands are never nested (depth 1), on either page", () => {
+      for (const html of [d.html, d.htmlJa]) {
+        const { count, max } = islandNesting(html);
+        expect(count).toBeGreaterThan(0);
+        expect(max).toBe(1);
+      }
+    });
+
+    it("ST-04 each page names its language and points at the other", () => {
+      const en = langInfo(d.html);
+      const ja = langInfo(d.htmlJa);
+      expect(en.lang).toBe("en");
+      expect(ja.lang).toBe("ja");
+      const alternates = { en: SITE, "ja-JP": `${SITE}ja/`, "x-default": SITE };
+      expect(en.alternates).toEqual(alternates);
+      expect(ja.alternates).toEqual(alternates);
+      expect(en.canonical).toBe(SITE);
+      expect(ja.canonical).toBe(`${SITE}ja/`);
     });
 
     it("ST-04 no font is loaded from Google's CDN", () => {
-      expect((d.html + d.css).match(/fonts\.(googleapis|gstatic)\.com/g) ?? []).toEqual([]);
+      expect((d.html + d.htmlJa + d.css).match(/fonts\.(googleapis|gstatic)\.com/g) ?? []).toEqual([]);
     });
 
     // GTM must never be referenced from the HTML, not even as a <noscript>
     // iframe: a visitor without script never sees the banner, so could never
     // consent to it. The only way in is ConsentStore's bundle, after grant().
     it(gtmId ? "ST-04 GTM ships only in the consent-gated bundle, never in the HTML" : "ST-04 no analytics at all without PUBLIC_GTM_ID", async () => {
-      expect(d.html).not.toContain("googletagmanager");
+      expect(d.html + d.htmlJa).not.toContain("googletagmanager");
       const bundles = await Promise.all(
         d.names.filter((n) => n.endsWith(".js")).map((n) => readFile(path.join(dir, "_astro", n), "utf8")),
       );
@@ -50,16 +70,22 @@ for (const dir of dirs) {
     });
 
     it("ST-04 every local URL in the HTML and CSS stays under /the-portfolio/", () => {
-      const r = offBaseUrls(d);
-      expect(r.htmlCount).toBeGreaterThan(0);
-      expect(r.cssCount).toBeGreaterThan(0);
-      expect(r.off).toEqual([]);
+      for (const html of [d.html, d.htmlJa]) {
+        const r = offBaseUrls({ html, css: d.css });
+        expect(r.htmlCount).toBeGreaterThan(0);
+        expect(r.cssCount).toBeGreaterThan(0);
+        expect(r.off).toEqual([]);
+      }
     });
 
     it("ST-04 the font preloads point at files in the build", () => {
-      const r = missingPreloads(d);
-      expect(r.hrefs).toHaveLength(2);
-      expect(r.missing).toEqual([]);
+      const en = missingPreloads({ dir: d.dir, html: d.html });
+      const ja = missingPreloads({ dir: d.dir, html: d.htmlJa });
+      // English: body + display Latin. Japanese: only the Latin display face
+      // its numbers are set in -- its Japanese slices depend on the text.
+      expect(en.hrefs).toHaveLength(2);
+      expect(ja.hrefs).toHaveLength(1);
+      expect([...en.missing, ...ja.missing]).toEqual([]);
     });
 
     it("ST-04 og:image is a 1200x630 PNG in the build", async () => {
@@ -68,28 +94,24 @@ for (const dir of dirs) {
       expect(og.size).toEqual({ width: 1200, height: 630 });
     });
 
-    it("ST-04 the pre-paint theme script runs before the first stylesheet", () => {
-      expect(themeScriptFirst(d.html)).toBe(true);
+    it("ST-04 og:image:alt names the owner capitalised, on both pages (P1-QA-12)", () => {
+      const alt = (html: string) => html.match(/<meta property="og:image:alt" content="([^"]*)"/)?.[1];
+      expect(alt(d.html)).toBe("James — Full Stack Developer");
+      expect(alt(d.htmlJa)).toBe("James — フルスタックエンジニア");
     });
 
-    it("ST-04 the sitemap lists the page and never the 404; the 404 is noindex", async () => {
+    it("ST-04 the sitemap lists both pages and never the 404; the 404 is noindex", async () => {
       const urls = await sitemapUrls(dir);
-      expect(urls).toContain("https://the-coder-james.github.io/the-portfolio/");
+      expect(urls).toEqual(expect.arrayContaining([SITE, `${SITE}ja/`]));
       expect(urls.filter((u) => u.includes("404"))).toEqual([]);
       expect(d.notFound).toContain('<meta name="robots" content="noindex, follow">');
     });
 
-    it("ST-05 no gradient text or retired glass/glow selectors ship", () => {
+    it("ST-05 no gradient text, glass or glow ships", () => {
       const g = glassInCss(d.css);
       expect(g.gradientText).toBe(0);
       expect(g.retiredSelectors).toEqual([]);
-    });
-
-    // CR-09: Tailwind v4 scans every file, imported or not, so the unused
-    // morphing-dialog used to put .backdrop-blur-xs into the shipped CSS. The
-    // dead primitives are deleted; this keeps glass from coming back.
-    it("ST-05 CR-09: no backdrop-filter ships in the CSS (no glass)", () => {
-      expect(glassInCss(d.css).backdropFilter).toEqual([]);
+      expect(g.backdropFilter).toEqual([]);
     });
   });
 }

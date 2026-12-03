@@ -1,0 +1,61 @@
+---
+import Layout from "@/layout/layout.astro"
+import { Header } from "@/components/header/Header"
+import Hero from "@/components/sections/Hero.astro"
+import Message from "@/components/sections/Message.astro"
+import Works from "@/components/sections/Works.astro"
+import Method from "@/components/sections/Method.astro"
+import About from "@/components/sections/About.astro"
+import Journey from "@/components/sections/Journey.astro"
+import Contact from "@/components/sections/Contact.astro"
+import Footer from "@/components/footer/Footer.astro"
+import { CHAPTERS, getContent, getMirror } from "@/lib/content"
+import { HREFLANG, LANG_SHORT, otherLang, routeFor, type Lang } from "@/lib/i18n"
+
+/**
+ * The one scrolling page, in either language. The sections are plain Astro
+ * markup at the top level -- never slots handed to a React component, which
+ * would nest islands (see CLAUDE.md) -- and each island receives only the
+ * strings it renders.
+ */
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const content = getContent(lang);
+const mirror = getMirror(lang);
+const { ui } = content.data;
+const other = otherLang(lang);
+
+const nav = CHAPTERS.filter((c) => c !== "home" && c !== "message").map((id) => ({ id, label: content.chapters[id] }));
+const headerProps = {
+  logoLabel: ui.logoLabel,
+  sections: [...CHAPTERS],
+  links: nav,
+  cta: { label: ui.cta.works, href: "#works" },
+  switchTo: {
+    href: routeFor(other),
+    short: LANG_SHORT[other],
+    label: other === "ja" ? ui.language.switchToJa : ui.language.switchToEn,
+    hreflang: HREFLANG[other],
+  },
+  jaHint: lang === "en" ? { href: routeFor("ja"), label: ui.language.jaHint } : undefined,
+  menu: ui.menu,
+  navLabel: ui.navLabel,
+};
+---
+
+<Layout lang={lang}>
+  <Header client:load {...headerProps} />
+  <main id="main" tabindex="-1">
+    <Hero content={content} mirror={mirror} />
+    <Message content={content} mirror={mirror} />
+    <Works content={content} mirror={mirror} />
+    <Method content={content} mirror={mirror} />
+    <About content={content} mirror={mirror} />
+    <Journey content={content} mirror={mirror} />
+    <Contact content={content} mirror={mirror} />
+  </main>
+  <Footer content={content} />
+</Layout>

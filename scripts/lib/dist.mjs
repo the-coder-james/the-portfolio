@@ -9,11 +9,12 @@ export const BASE = "/the-portfolio/";
 
 export async function loadDist(dir) {
   const html = await readFile(path.join(dir, "index.html"), "utf8");
+  const htmlJa = existsSync(path.join(dir, "ja", "index.html")) ? await readFile(path.join(dir, "ja", "index.html"), "utf8") : "";
   const notFound = existsSync(path.join(dir, "404.html")) ? await readFile(path.join(dir, "404.html"), "utf8") : "";
   const astro = path.join(dir, "_astro");
   const names = await readdir(astro);
   const css = (await Promise.all(names.filter((n) => n.endsWith(".css")).map((n) => readFile(path.join(astro, n), "utf8")))).join("\n");
-  return { dir, html, notFound, css, names };
+  return { dir, html, htmlJa, notFound, css, names };
 }
 
 /** Deepest <astro-island> nesting in the HTML. CLAUDE.md requires exactly 1. */
@@ -59,14 +60,18 @@ export async function ogImage({ dir, html }) {
   return { url, size: existsSync(local) ? await pngSize(local) : null };
 }
 
-/** The pre-paint theme script must run before the first stylesheet loads. */
-export function themeScriptFirst(html) {
+/** <html lang>, and the hreflang alternates in the head, keyed by hreflang. */
+export function langInfo(html) {
   const h = head(html);
-  const script = h.indexOf("localStorage.getItem('theme')");
-  const sheet = h.indexOf('rel="stylesheet"');
-  return script > -1 && (sheet === -1 || script < sheet);
+  const lang = html.match(/<html[^>]*\slang="([^"]+)"/)?.[1] ?? null;
+  const alternates = Object.fromEntries(
+    [...h.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]]),
+  );
+  const canonical = h.match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? null;
+  return { lang, alternates, canonical };
 }
 
+/** Every <loc> in the sitemap files. */
 export async function sitemapUrls(dir) {
   const files = (await readdir(dir)).filter((n) => /^sitemap-\d+\.xml$/.test(n));
   const xml = (await Promise.all(files.map((n) => readFile(path.join(dir, n), "utf8")))).join("");

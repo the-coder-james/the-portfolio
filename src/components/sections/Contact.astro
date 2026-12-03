@@ -1,0 +1,46 @@
+---
+import ChapterHead from "@/components/sections/ChapterHead.astro"
+import { ContactForm } from "@/components/contact/ContactForm"
+import type { Content } from "@/lib/content"
+import type { Lang } from "@/lib/i18n"
+
+/** Contact: the closing band, the enquiry form and the direct links. */
+interface Props {
+  content: Content;
+  mirror: { lang: Lang; chapters: Content["chapters"] };
+}
+
+const { content, mirror } = Astro.props;
+const t = content.data.ui.contact;
+const email = content.contact.find((c) => c.url.startsWith("mailto:"))?.url.replace("mailto:", "") ?? "";
+const strings = {
+  name: t.name, namePlaceholder: t.namePlaceholder, email: t.email, emailPlaceholder: t.emailPlaceholder,
+  message: t.message, messagePlaceholder: t.messagePlaceholder, submit: t.submit,
+  sentTitle: t.sentTitle, sentBody: t.sentBody, writeAnother: t.writeAnother, emailDirect: t.emailDirect,
+  subject: t.subject, someone: t.someone,
+};
+---
+
+<section id="contact" class="chapter chapter-contact band-theatre" aria-labelledby="contact-title" tabindex="-1">
+  <div class="wrap">
+    <ChapterHead chapter="contact" title={content.chapters.contact} ghost={mirror.chapters.contact} ghostLang={mirror.lang} onDark />
+    <div class="contact-grid">
+      <div class="contact-copy">
+        <p class="contact-headline">{t.headline}</p>
+        <p class="contact-lede">{t.lede}</p>
+        <dl class="contact-facts">
+          <div><dt>{t.locationLabel}</dt><dd>{t.location}</dd></div>
+          <div><dt>{t.responseLabel}</dt><dd>{t.response}</dd></div>
+        </dl>
+        <p class="contact-status">{t.status}</p>
+        <p class="contact-direct-label">{t.directLabel}</p>
+        <ul class="contact-direct">
+          {content.contact.map((c) => (
+            <li><a class="text-link" href={c.url}>{c.name}</a></li>
+          ))}
+        </ul>
+      </div>
+      <ContactForm client:idle email={email} strings={strings} />
+    </div>
+  </div>
+</section>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   analyticsConfigured,
   deny,
@@ -27,10 +27,23 @@ import {
  * withdrawn as easily as it was made. Reopened, it says what the current
  * choice is and takes focus, since the visitor just asked for it.
  */
-export function CookieBanner() {
+export interface CookieStrings {
+  label: string;
+  text: string;
+  grantedNote: string;
+  deniedNote: string;
+  decline: string;
+  accept: string;
+}
+
+/** Space kept between a focused control and the banner or the header. */
+const GAP = 16;
+
+export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
   const [visible, setVisible] = useState(false);
   const [current, setCurrent] = useState<Consent>("unset");
   const firstButton = useRef<HTMLButtonElement>(null);
+  const bannerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     // Re-injects GTM for a visitor who already accepted on a previous visit.
@@ -48,6 +61,54 @@ export function CookieBanner() {
     if (visible && current !== "unset") firstButton.current?.focus();
   }, [visible, current]);
 
+  // The banner does not block the page, so a control tabbed to under it must
+  // be scrolled clear of it (SC 2.4.11). --banner-h is how much of the bottom
+  // of the screen it covers; focused controls carry it as scroll-margin-bottom
+  // (global.css). Cleared when the banner goes.
+  useLayoutEffect(() => {
+    const el = bannerRef.current;
+    if (!visible || !el) return;
+    const root = document.documentElement;
+    const sync = () => root.style.setProperty("--banner-h", `${Math.max(0, Math.ceil(window.innerHeight - el.getBoundingClientRect().top))}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    window.addEventListener("resize", sync);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", sync);
+      root.style.removeProperty("--banner-h");
+    };
+  }, [visible]);
+
+  // The CSS margin covers most controls, but Chrome leaves a partly visible
+  // one (a tall textarea, say) where it is. After the browser's own focus
+  // scroll, lift whatever is still under the banner clear of it, never so far
+  // that its top goes behind the header.
+  useEffect(() => {
+    if (!visible) return;
+    let raf = 0;
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target;
+      const banner = bannerRef.current;
+      if (!(el instanceof HTMLElement) || !banner || banner.contains(el) || el === document.body) return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const box = el.getBoundingClientRect();
+        const overlap = box.bottom + GAP - banner.getBoundingClientRect().top;
+        if (overlap <= 0 || box.bottom <= 0) return;
+        const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 0;
+        const dy = Math.min(overlap, box.top - navH - GAP);
+        if (dy > 0) window.scrollBy({ top: dy, behavior: "instant" });
+      });
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [visible]);
+
   if (!visible) return null;
 
   const choose = (fn: () => boolean | void) => () => {
@@ -59,19 +120,18 @@ export function CookieBanner() {
   };
 
   return (
-    <aside className="cookie-banner" role="complementary" aria-label="Cookie consent">
+    <aside ref={bannerRef} className="cookie-banner" role="complementary" aria-label={t.label}>
       <p className="cookie-banner-text">
-        This site uses analytics cookies to count visits. Nothing is loaded until you
-        choose, and declining keeps everything working.
-        {current === "granted" && " You accepted earlier; declining now removes them."}
-        {current === "denied" && " You declined earlier."}
+        {t.text}
+        {current === "granted" && ` ${t.grantedNote}`}
+        {current === "denied" && ` ${t.deniedNote}`}
       </p>
       <div className="cookie-banner-actions">
         <button type="button" className="cookie-btn" onClick={choose(deny)} ref={firstButton}>
-          Decline
+          {t.decline}
         </button>
         <button type="button" className="cookie-btn cookie-btn-accept" onClick={choose(grant)}>
-          Accept
+          {t.accept}
         </button>
       </div>
     </aside>

@@ -112,7 +112,7 @@ export function invariants(text, root = ROOT) {
   }
   return {
     // (a) a font family by name anywhere but the @theme font tokens
-    fontFamilyLiterals: find(/Space[ _]Grotesk|JetBrains|IBM Plex|Barlow|Arial Narrow/).filter((h) => {
+    fontFamilyLiterals: find(/Shippori Mincho|Noto Sans JP|Cormorant Garamond|IBM Plex|Barlow|Space[ _]Grotesk|JetBrains|Arial Narrow/).filter((h) => {
       const [f, n] = h.split(":");
       return !(path.join(root, f) === globalCss && themeLines.has(Number(n)));
     }),
@@ -124,7 +124,7 @@ export function invariants(text, root = ROOT) {
     fontCdn: find(/(https?:)?\/\/fonts\.(googleapis|gstatic)\.com/),
     // (e) no glass: backdrop-filter in live code
     backdropFilter: find(/backdrop-filter|backdropFilter|backdrop-blur/),
-    // (f) white text hardcoded on a brand fill (1.6:1 on Blueprint)
+    // (f) white text hardcoded: labels on a fill use --t-on-ai / the band roles
     hardcodedWhite: find(/color:\s*["']?(#fff\b|#ffffff\b|white\b)|\btext-white\b/),
   };
 }
@@ -167,7 +167,7 @@ export async function unusedReport(text, root = ROOT) {
     for (const m of b[1].matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) classes.add(m[1]);
   }
   const deadClasses = [...classes]
-    .filter((c) => c !== "dark" && !others.some(([, t]) => new RegExp(`(?<![\\w-])${c.replace(/-/g, "\\-")}(?![\\w-])`).test(t)))
+    .filter((c) => c !== "js" && !others.some(([, t]) => new RegExp(`(?<![\\w-])${c.replace(/-/g, "\\-")}(?![\\w-])`).test(t)))
     .sort();
   const keyframes = [...css.matchAll(/@keyframes\s+([\w-]+)/g)]
     .map((m) => m[1])

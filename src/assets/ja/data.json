@@ -157,7 +157,7 @@
       "message": "メッセージ",
       "works": "実績",
       "method": "制作の進め方",
-      "about": "プロフィール",
+      "about": "私について",
       "journey": "経歴",
       "contact": "お問い合わせ"
     },
@@ -216,7 +216,14 @@
       "email": "メールアドレス",
       "message": "お問い合わせ内容",
       "messagePlaceholder": "ご依頼の内容をお聞かせください…",
-      "submit": "送信する"
+      "submit": "送信する",
+      "sentTitle": "下書きを用意しました",
+      "sentBody": "メールアプリを開き、内容を入力しておきました。そちらで送信していただければ、24時間以内にご返信します。このページから自動で送信されるものはありません。",
+      "writeAnother": "もう一度書く",
+      "emailDirect": "メールで直接連絡する",
+      "subject": "ポートフォリオからのお問い合わせ（{name}様）",
+      "someone": "ご担当者",
+      "directLabel": "直接のご連絡はこちら"
     },
     "cookie": {
       "label": "Cookieの同意",
@@ -229,6 +236,8 @@
     },
     "footer": {
       "rights": "無断転載禁止"
-    }
+    },
+    "logoLabel": "JAMES ホームへ",
+    "navLabel": "メインメニュー"
   }
 }

@@ -1,0 +1,68 @@
+---
+import ChapterHead from "@/components/sections/ChapterHead.astro"
+import type { Content, Project } from "@/lib/content"
+import type { Lang } from "@/lib/i18n"
+
+/**
+ * Works, the main act. Phase 1 lays it out as static, readable markup: the
+ * eight featured works, then every project. The reel, images, filters and
+ * hover previews arrive in later phases on top of this markup, which stays
+ * the no-script version.
+ */
+interface Props {
+  content: Content;
+  mirror: { lang: Lang; chapters: Content["chapters"] };
+}
+
+const { content, mirror } = Astro.props;
+const t = content.data.ui.works;
+const count = t.count.replace("{n}", String(content.projects.length));
+const meta = (p: Project) => [p.year, p.role, p.tech, p.provider];
+---
+
+<section id="works" class="chapter chapter-works" aria-labelledby="works-title" tabindex="-1">
+  <div class="band-theatre">
+    <div class="wrap">
+      <ChapterHead chapter="works" title={content.chapters.works} ghost={mirror.chapters.works} ghostLang={mirror.lang} onDark />
+
+      <h3 class="works-subhead">{t.featured}</h3>
+      <ol class="featured-list">
+        {content.featured.map((p, i) => (
+          <li class="featured-item">
+            <p class="featured-index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</p>
+            <h4 class="featured-title">{p.title}</h4>
+            <p class="work-meta">
+              {meta(p).map((m) => <span>{m}</span>)}
+            </p>
+            <p class="featured-desc">{p.description}</p>
+            {p.siteurl
+              ? <a class="text-link" href={p.siteurl}>{t.visit}<span class="sr-only">: {p.title}</span></a>
+              : <p class="work-nolink">{t.noLink}{p.reason && <span>. {p.reason}</span>}</p>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+
+  <div class="wrap works-index">
+    <div class="works-index-head">
+      <h3 class="works-subhead">{t.all}</h3>
+      <p class="works-count">{count}</p>
+    </div>
+    <ul class="works-list">
+      {content.projects.map((p) => (
+        <li class="works-row">
+          <span class="works-row-year">{p.year}</span>
+          <span class="works-row-title">{p.title}</span>
+          <span class="works-row-tags">{p.tags.join(" / ")}</span>
+          <span class="works-row-role">{p.role}</span>
+          <span class="works-row-link">
+            {p.siteurl
+              ? <a class="text-link" href={p.siteurl}>{t.visit}<span class="sr-only">: {p.title}</span></a>
+              : <span class="work-nolink">{t.noLink}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

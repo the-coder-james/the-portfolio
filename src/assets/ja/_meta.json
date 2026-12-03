@@ -118,7 +118,7 @@
     },
     "data.json": {
       "status": "draft",
-      "translatedKeys": 111
+      "translatedKeys": 120
     },
     "experience.json": {
       "status": "draft",
@@ -730,6 +730,76 @@
       "en": "Eccube / AstroJs / React native",
       "ja": "EC-CUBE / Astro / React Native",
       "issue": "Official casing as instructed."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.logoLabel",
+      "en": null,
+      "ja": null,
+      "issue": "Added during phase 1 by the main agent, after the translation pass; not reviewed by the translation agent."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.sentTitle",
+      "en": null,
+      "ja": null,
+      "issue": "Added during phase 1 by the main agent, after the translation pass; not reviewed by the translation agent."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.sentBody",
+      "en": null,
+      "ja": null,
+      "issue": "Added during phase 1 by the main agent, after the translation pass; not reviewed by the translation agent."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.writeAnother",
+      "en": null,
+      "ja": null,
+      "issue": "Added during phase 1 by the main agent, after the translation pass; not reviewed by the translation agent."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.emailDirect",
+      "en": null,
+      "ja": null,
+      "issue": "Added during phase 1 by the main agent, after the translation pass; not reviewed by the translation agent."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.subject",
+      "en": null,
+      "ja": null,
+      "issue": "Added during phase 1 by the main agent, after the translation pass; not reviewed by the translation agent."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.someone",
+      "en": null,
+      "ja": null,
+      "issue": "Added during phase 1 by the main agent, after the translation pass; not reviewed by the translation agent."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.directLabel",
+      "en": null,
+      "ja": null,
+      "issue": "Added during phase 1 by the main agent, after the translation pass; not reviewed by the translation agent."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.navLabel",
+      "en": "Primary",
+      "ja": "メインメニュー",
+      "issue": "Added during phase 1 by the main agent: the accessible name of the main navigation."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.chapters.about",
+      "en": "About",
+      "ja": "私について",
+      "issue": "Changed in phase 1 from プロフィール, which duplicated the first About sub-section's title (about.sections[0].label) directly beneath it."
     }
   ]
 }

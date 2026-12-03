@@ -8,12 +8,12 @@ import { analyticsConfigured, openConsentSettings, useConsent } from "@/componen
  * is on screen. Without a configured container there is nothing to consent
  * to, so it renders nothing.
  */
-export function ConsentSettingsButton() {
+export function ConsentSettingsButton({ label }: { label: string }) {
   const consent = useConsent();
   if (!analyticsConfigured || consent === "unset") return null;
   return (
     <button type="button" className="footer-link" onClick={openConsentSettings}>
-      Cookie settings
+      {label}
     </button>
   );
 }
