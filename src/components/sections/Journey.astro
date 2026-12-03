@@ -16,20 +16,27 @@ const lede = content.data.about.sections[2]?.lede;
 <section id="journey" class="chapter chapter-journey" aria-labelledby="journey-title" tabindex="-1">
   <div class="wrap">
     <ChapterHead chapter="journey" title={content.chapters.journey} ghost={mirror.chapters.journey} ghostLang={mirror.lang} lede={lede} />
-    <ol class="journey-list" data-scrub="rail">
-      {content.experience.map((e) => (
-        <li class="journey-stage">
-          <p class="journey-year">{e.year}</p>
-          <div class="journey-body">
-            <h3 class="journey-title">{e.title}</h3>
-            <p class="journey-company">{e.company}</p>
-            <p>{e.description}</p>
-            <ul class="tag-list">
-              {e.tags.map((t) => <li>{t}</li>)}
-            </ul>
-          </div>
-        </li>
-      ))}
-    </ol>
+    {/* On a PC with motion, src/motion/scenes/strip.ts pins this and runs the
+        stages across as a film strip (.is-strip); otherwise it is the rail,
+        drawn as it is read. */}
+    <div class="strip" data-scene="strip">
+      <div class="strip-viewport">
+        <ol class="journey-list" data-scrub="rail">
+          {content.experience.map((e) => (
+            <li class="journey-stage">
+              <p class="journey-year"><span>{e.year}</span></p>
+              <div class="journey-body">
+                <h3 class="journey-title">{e.title}</h3>
+                <p class="journey-company">{e.company}</p>
+                <p>{e.description}</p>
+                <ul class="tag-list">
+                  {e.tags.map((t) => <li>{t}</li>)}
+                </ul>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
   </div>
 </section>

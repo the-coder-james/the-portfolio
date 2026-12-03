@@ -1,4 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import signature from "@/images/signature.svg?raw";
+
+/**
+ * The logo: the signature, as decoration inside the link (whose name is
+ * logoLabel). Its own role and name are dropped, its comments too.
+ */
+const MARK = signature
+  .replace(/<!--[\s\S]*?-->/g, "")
+  .replace(/\s(?:role|aria-label)="[^"]*"/g, "")
+  .replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
 
 interface Link {
   id: string;
@@ -6,13 +16,15 @@ interface Link {
 }
 
 export interface HeaderProps {
-  /** Accessible name of the logo link; starts with its visible text. */
+  /** Accessible name of the logo link (its content is the signature, decoration). */
   logoLabel: string;
   /** Section ids, first one is the hero (the logo is its control). */
   sections: string[];
   /** The nav entries, in order. */
   links: Link[];
   cta: { label: string; href: string };
+  /** The pill past the first view: by then the reader has seen the work. */
+  ctaLater?: { label: string; href: string };
   /** The other language's page. */
   switchTo: { href: string; short: string; label: string; hreflang: string };
   /** Offered on the English page to a reader whose browser prefers Japanese. */
@@ -57,13 +69,18 @@ function lockPage(locked: boolean) {
  * hash), the --nav-h measurement sections pad themselves against, a language
  * switch that keeps the reader's place, and the phone menu.
  */
-export function Header({ logoLabel, sections, links, cta, switchTo, jaHint, menu, navLabel }: HeaderProps) {
+export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, jaHint, menu, navLabel }: HeaderProps) {
   const first = sections[0];
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState(first);
   const [open, setOpen] = useState(false);
   const [hint, setHint] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  // The chapter rail's tone per item, "d" (on a theatre band) or "l" (on
+  // paper), one letter an item: a string, so an unchanged frame re-renders
+  // nothing.
+  const [tones, setTones] = useState("");
 
   const resolve = (hash: string): string | null => {
     const id = hash.replace(/^#/, "");
@@ -202,6 +219,44 @@ export function Header({ logoLabel, sections, links, cta, switchTo, jaHint, menu
     setOpen(false);
   };
 
+  // The bar's hairline shows once the page has moved off its top: at rest on
+  // the first view the header sits on the same paper as the hero.
+  // The chapter rail reads on whatever is behind it, item by item: the rail
+  // is ~330px tall, and as a band's edge crosses it the items above the edge
+  // are on one ground and those below on the other (one tone for the whole
+  // rail left half of it unreadable for a rail's height of scroll at every
+  // band edge). One hit test per item, once a frame at most, and none where
+  // the rail is not shown (under 1024px).
+  useEffect(() => {
+    let queued = 0;
+    const measure = () => {
+      queued = 0;
+      setScrolled(window.scrollY > 8);
+      const header = headerRef.current;
+      const items = header?.querySelectorAll<HTMLElement>(".chapter-rail li");
+      if (!header || !items?.length || !items[0].getClientRects().length) return;
+      const x = window.innerWidth - 12;
+      let next = "";
+      for (const li of items) {
+        const r = li.getBoundingClientRect();
+        const under = document.elementsFromPoint(x, r.top + r.height / 2).find((el) => !header.contains(el));
+        next += under?.closest(".band-theatre") ? "d" : "l";
+      }
+      setTones(next);
+    };
+    const onScroll = () => {
+      if (!queued) queued = requestAnimationFrame(measure);
+    };
+    measure();
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(queued);
+      removeEventListener("scroll", onScroll);
+      removeEventListener("resize", onScroll);
+    };
+  }, []);
+
   // Offer the Japanese page, never redirect to it.
   useEffect(() => {
     if (!jaHint) return;
@@ -211,9 +266,10 @@ export function Header({ logoLabel, sections, links, cta, switchTo, jaHint, menu
 
   // The switch keeps the reader's place: the same section on the other page.
   const switchHref = active && active !== first ? `${switchTo.href}#${active}` : switchTo.href;
+  const pill = ctaLater && active !== first ? ctaLater : cta;
 
   return (
-    <header ref={headerRef} className="site-header" data-open={open ? "true" : "false"}>
+    <header ref={headerRef} className="site-header" data-open={open ? "true" : "false"} data-scrolled={scrolled ? "true" : "false"}>
       <div className="site-header-bar wrap">
         <a
           href={`#${first}`}
@@ -221,7 +277,7 @@ export function Header({ logoLabel, sections, links, cta, switchTo, jaHint, menu
           aria-label={logoLabel}
           aria-current={active === first ? "true" : undefined}
         >
-          JAMES
+          <span className="site-logo-mark" dangerouslySetInnerHTML={{ __html: MARK }} />
         </a>
 
         <nav id="site-nav" className="site-nav" aria-label={navLabel}>
@@ -251,8 +307,8 @@ export function Header({ logoLabel, sections, links, cta, switchTo, jaHint, menu
           >
             <span aria-hidden="true">{switchTo.short}</span>
           </a>
-          <a className="btn-pill site-header-cta" href={cta.href}>
-            {cta.label}
+          <a className="btn-pill site-header-cta" href={pill.href}>
+            {pill.label}
           </a>
           <button
             ref={toggleRef}
@@ -267,6 +323,20 @@ export function Header({ logoLabel, sections, links, cta, switchTo, jaHint, menu
           </button>
         </div>
       </div>
+
+      {/* The chapter rail (PC): the chapters down the right edge, the one being
+          read marked in vermilion. A pointer's shortcut and a sense of place;
+          the nav above is the accessible way to the same links, so this is
+          aria-hidden and out of the tab order. Hidden over the first view. */}
+      <ol className="chapter-rail" aria-hidden="true" data-hidden={active === first ? "true" : "false"}>
+        {links.map((l, i) => (
+          <li key={l.id} data-tone={tones[i] === "d" ? "dark" : "light"}>
+            <a href={`#${l.id}`} tabIndex={-1} data-current={active === l.id ? "true" : undefined}>
+              {l.label}
+            </a>
+          </li>
+        ))}
+      </ol>
 
       {hint && jaHint && (
         <p className="ja-hint" lang="ja">

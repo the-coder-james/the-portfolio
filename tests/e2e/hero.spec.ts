@@ -1,10 +1,13 @@
 // E2E-39: the hero. It is one screen on PC down to a 640px-tall laptop
-// (P2-QA-04), its Japanese phone layout uses the full width (P2-QA-01), and
-// its screenshot -- the only eager image -- is never painted larger than the
-// file the browser chose (P2-QA-02).
-import type { Page } from "@playwright/test";
+// (P2-QA-04), and its Japanese phone layout uses the full width (P2-QA-01).
+// (Its frame was a screenshot until phase 4, with a sharpness check, P2-QA-02;
+// it is a drawn storyboard now.)
 import { expect, test } from "./helpers/fixtures";
 import { open, type Lang } from "./helpers/page";
+
+// Layout, not motion: on PC the pull-back pins the hero's content for part of
+// a screen of scroll (src/motion/scenes/hero.ts), which is not its layout.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 test.describe("E2E-39 the hero fits one screen on PC (P2-QA-04)", () => {
   test.skip(({ isMobile }) => isMobile, "PC heights");
@@ -60,35 +63,3 @@ test.describe("E2E-39 the Japanese hero on a phone uses the whole width (P2-QA-0
     });
   }
 });
-
-/**
- * The hero image's file width against the width it is painted at. The image
- * covers its box, so it is painted at max(box width, box height x its aspect
- * ratio), in device pixels.
- */
-const heroSharpness = (page: Page) =>
-  page.evaluate(async () => {
-    const img = document.querySelector<HTMLImageElement>("#home .hero-frame img")!;
-    if (!img.complete) await new Promise((r) => img.addEventListener("load", r, { once: true }));
-    // naturalWidth is density-corrected by the srcset; load the chosen file
-    // on its own for its real size.
-    const file = new Image();
-    file.src = img.currentSrc;
-    await file.decode();
-    const box = img.getBoundingClientRect();
-    const painted = Math.max(box.width, (box.height * file.naturalWidth) / file.naturalHeight) * devicePixelRatio;
-    return { src: img.currentSrc.split("/").pop(), file: file.naturalWidth, painted: Math.round(painted) };
-  });
-
-for (const [width, height, dpr] of [[1280, 720, 1], [1024, 768, 1], [1440, 900, 1], [1440, 900, 2]] as const) {
-  test.describe(`E2E-39 the hero image at ${width}x${height}@${dpr}x (P2-QA-02)`, () => {
-    test.skip(({ isMobile }) => isMobile, "PC sizes");
-    test.use({ viewport: { width, height }, deviceScaleFactor: dpr });
-
-    test("the chosen file is at least as wide as the image is painted", async ({ page }) => {
-      await open(page, "home");
-      const s = await heroSharpness(page);
-      expect(s.file, `${s.src} is ${s.file}px wide, painted at ${s.painted} device px`).toBeGreaterThanOrEqual(s.painted);
-    });
-  });
-}

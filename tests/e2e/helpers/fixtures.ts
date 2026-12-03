@@ -4,6 +4,8 @@
 //  - every test gets a fresh context;
 //  - `analytics-consent` is seeded before any page script runs (it defaults to
 //    "denied" so the banner stays out of unrelated specs);
+//  - the opening title card is marked seen for the session (`opening: false`,
+//    the default), so it plays only in the specs that test it;
 //  - nothing leaves the machine: GTM's loader is stubbed with an empty script,
 //    every other non-localhost request is aborted, and the test fails if any
 //    such request happened unless it opted in with `allowGtm`.
@@ -14,18 +16,23 @@ export interface Seed {
   consent: "granted" | "denied" | null;
 }
 
-export const test = base.extend<{ seed: Seed; allowGtm: boolean; external: string[] }>({
+export const test = base.extend<{ seed: Seed; allowGtm: boolean; opening: boolean; external: string[] }>({
   seed: [{ consent: "denied" }, { option: true }],
   allowGtm: [false, { option: true }],
+  opening: [false, { option: true }],
 
-  context: async ({ context, seed }, use) => {
-    await context.addInitScript(({ consent }) => {
-      try {
-        if (consent) localStorage.setItem("analytics-consent", consent);
-      } catch {
-        // A test that blocks storage seeds nothing.
-      }
-    }, seed);
+  context: async ({ context, seed, opening }, use) => {
+    await context.addInitScript(
+      ({ consent, opening }) => {
+        try {
+          if (consent) localStorage.setItem("analytics-consent", consent);
+          if (!opening) sessionStorage.setItem("opening-seen", "1");
+        } catch {
+          // A test that blocks storage seeds nothing.
+        }
+      },
+      { ...seed, opening },
+    );
     await context.addInitScript({ content: QA_HELPERS });
     await use(context);
   },

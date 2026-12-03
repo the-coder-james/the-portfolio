@@ -1,28 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Blueprint badge: flat cyanotype navy, pale-cyan line art, a white
-       glyph. No gradients: the site prints in flat inks, and flat fills
-       also hold up better at 16px than a gradient does. -->
-
-  <!-- Paper disc, edged in a line-art rim -->
-  <circle cx="256" cy="256" r="246" fill="#0f2b4c"/>
-  <circle cx="256" cy="256" r="226" fill="none" stroke="#9ed2ff" stroke-width="6"/>
-
-  <!-- Inner field, a step lighter like a sheet laid on the paper -->
-  <circle cx="256" cy="256" r="181" fill="#14365e"/>
-
-  <!-- Segmented arcs -->
-  <path d="M 67 251 A 190 190 0 0 1 251 67"
-        fill="none" stroke="#9ed2ff" stroke-width="18"
-        stroke-linecap="round"/>
-  <path d="M 445 261 A 190 190 0 0 1 261 445"
-        fill="none" stroke="#9ed2ff" stroke-width="18"
-        stroke-linecap="round"/>
-
-  <!-- Code symbol -->
-  <g fill="none" stroke="#eef4fb" stroke-width="20"
-     stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 214 210 L 157 256 L 214 302"/>
-    <path d="M 298 210 L 355 256 L 298 302"/>
-    <path d="M 274 190 L 238 322"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The mark: the J of the signature (src/images/signature.svg, stroke 1
+       up to the a), in washi paper on a sumi tile, and the signature's
+       closing dot in vermilion. A whole signature is unreadable at 16px;
+       its first letter is not. Flat fills: they hold up at tab size. -->
+  <rect width="64" height="64" rx="14" fill="#1a1b1e"/>
+  <g transform="translate(3.66 5.69) scale(0.253) translate(22 0) skewX(-10)" fill="none" stroke="#f4f2ed" stroke-linecap="round" stroke-linejoin="round" stroke-width="18">
+    <path d="M74 64 C50 60 42 36 70 27 C96 18 124 15 146 20 C136 46 134 104 124 148 C114 172 84 182 72 168 C62 152 90 132 124 124"/>
   </g>
+  <circle cx="49.5" cy="50" r="3.6" fill="#e36b4f"/>
 </svg>

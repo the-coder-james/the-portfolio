@@ -56,7 +56,12 @@ export async function settle(page: Page, { timeout = 30_000 } = {}) {
       // Animations API cannot see: wait for it to start (html[data-motion],
       // when script runs) and for every reveal playing to finish.
       const html = document.documentElement;
-      const motion = !html.classList.contains("js") || html.hasAttribute("data-motion");
+      // With motion on, the scenes must be built too: their pins move
+      // everything below them (html[data-motion-ready]).
+      const state = html.dataset.motion;
+      const motion =
+        !html.classList.contains("js") ||
+        (!!state && !html.classList.contains("is-opening") && (state !== "on" || html.hasAttribute("data-motion-ready")));
       const revealing = document.querySelectorAll("[data-revealing]").length;
       const w = window as unknown as { __qaLastY?: number };
       const y = Math.round(window.scrollY);

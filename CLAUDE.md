@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev       # Start dev server (Astro on localhost:4321)
 npm run build     # Production build → dist/
 npm run preview   # Preview production build locally
+npm run icons     # Regenerate the PNG icons from public/favicon.svg
 npm run og        # Regenerate public/og-image.png; needs `npm run preview`
                   # (OG_URL=http://localhost:<port>/the-portfolio/ if not on :4321)
 
@@ -47,8 +48,9 @@ The site is being rebuilt in phases, one commit per phase, on stacked
   the Message rows, the Journey rail.
 - Phase 3 (done): the motion system -- GSAP + ScrollTrigger, Lenis on PC, the
   five primitives, the scrubs, the timecode (no SplitText; see Motion).
-- Phase 4: the cinematic scenes (opening, hero dolly, Works reel, Method's
-  comp-to-code, Journey strip).
+- Phase 4 (done): the cinematic scenes -- the opening, the hero's storyboard
+  and pull-back, the Works reel, Method's comp-to-code, the Journey strip,
+  the header's pill swap and chapter rail (see Scenes).
 - Phase 5: separate SP variants for Hero, Works and Method; the SP bottom bar.
 - Phase 6: QA; Phase 7: OG images, README, ship.
 
@@ -119,13 +121,22 @@ above the fold down to a 1366x640 laptop (`tests/e2e/hero.spec.ts`). Contact
 is at least one screen, so landing on `#contact` can put its top at the top
 of the screen.
 
-The hero frames one real site (`content.heroWork`: the first featured client
-work with a live URL), captioned like a cinema marquee ("Now showing"); its
-image is the only eager, high-priority one on the page. The screenshot
-*covers* a box taller than it is wide, so it is painted at the box's height
-times its own aspect ratio, far wider than the column: `Hero.astro` derives
-its `sizes` from that (and the box's bounds in `global.css`), and offers
-widths up to 1920 (a 1440x900 screen at 2x). Change the box, change both.
+The hero's frame shows no project (the owner's call): it holds a storyboard,
+a page drawn the way a designer's comp is read -- column grid, wireframe,
+redline measurements -- in one inline SVG (`Hero.astro`, viewBox 400 x 500,
+`xMidYMin slice` so a phone's wider window shows its top), captioned like a
+film's frame (`hero.frame`: "Storyboard / From comp to code / 1440 x 900").
+It draws itself in with the first view (`data-reveal="draw"`,
+`data-draw="sketch"`) and is `aria-hidden`; the caption carries the words.
+No image is in the first view, so none loads eagerly. Keep every mark inside
+the frame's top 500 x ~470: where the window is wider than 4:5 its foot is
+sliced off.
+
+The mark is the signature (`images/signature.svg`): the header's logo (in
+`Header.tsx`, its strokes held at one screen weight), the opening's title
+card, and About's closing signature. The favicon is its J on a sumi tile with
+the vermilion closing dot (`public/favicon.svg`; `npm run icons` writes the
+PNGs). The m has three humps: with two it read "Janes".
 
 Works: the eight featured works are editorial rows in the theatre band -- a
 large screenshot beside the text, sides alternating, two columns only from
@@ -162,8 +173,9 @@ the `WorksIndex` island (`client:idle`):
 Method sets the steps beside the "comp sheet": the `method.wireframeProject`
 screenshot under one SVG of redlines in the screenshot's own 1200 x 667
 units -- guides and measurements (`data-step="read"`), component boxes and
-labels (`data-step="structure"`) -- for Phase 4 to draw step by step. On a
-wide screen the sheet is sticky beside the steps. The labels are sized in
+labels (`data-step="structure"`) -- which the comp scene draws step by step
+(see Scenes); under it, the widths the build was checked at
+(`method.verify`). On a wide screen the sheet is sticky beside the steps. The labels are sized in
 those units, so they scale with the sheet, but grow in units as the sheet
 narrows (`max(26px, calc(68.3px - 8.22cqi))`, the frame is the container): 13px
 painted on PC, never under ~11px on a phone. Each sits clear of every other
@@ -305,15 +317,114 @@ island: it reads the server's markup and adds no nesting.
   scroll after a frame, leaving a field just below the fold there (and Chrome
   leaves a tall textarea partly out of view even when it scrolls at once).
   Tab only: clicks and scripted focus place the page themselves (MO-16).
+  Never for a control in a fixed box (the skip link, the header, a pinned
+  scene): no scroll can move it, and "lifting" the skip link (8px from the
+  top, inside its own header-height margin) moved the page 72px per Tab
+  (MO-17). Nor inside `[data-places-focus]` (the reel places its own).
 - **Refresh**: a change in the page's height re-measures the triggers with
   `ScrollTrigger.refresh(true)` only. A plain `refresh()` scrolls to the top
   and back to measure, which cancels a smooth scroll in progress (a phone nav
   link stopped thousands of pixels short when a font slice landed mid-way).
+  The one plain refresh is `keepPlace()` / `holdPlace()` (scenes built,
+  re-fitted or torn down), which restores the reader's place itself, after
+  `ScrollTrigger.sort()`: a scene rebuilt is newer than the triggers below it,
+  and measured first it left them a pin short.
 - The timecode (`.timecode`, PC only, `aria-hidden`) is a readout of the scroll
   (12 s of "film" per screen), not motion: it runs under reduced motion too.
 - Tempo: at most one moving thing per screen besides the timecode; no bounce,
-  no elastic. Pinned, scrubbed scenes are Phase 4.
+  no elastic.
 - Weight: GSAP + ScrollTrigger is ~48 KB gzipped, Lenis ~6 KB (PC only).
+
+### Scenes: `src/motion/scenes/`
+
+Built by `startMotion()` before the reveals, in page order, inside the one
+`gsap.matchMedia` context (crossing a breakpoint rebuilds them; reduced motion
+reverts them), then `html[data-motion-ready]` is set (`settle()` waits for it:
+pins move everything below them). `keepPlace()` keeps the section at the top
+of the screen where it was across every build, so a landing on `/#journey`
+stays on Journey when the pins above it appear -- and across every teardown:
+`holdPlace()` measures at gsap's `matchMediaInit` (its listener is added
+before ScrollTrigger is registered, so it is heard before ScrollTrigger
+reverts the pins) and restores at `matchMedia`, after ScrollTrigger's
+refresh. A section whose own height changed (it held the scene) comes back to
+the same share of its height, not the same pixel offset, which could run past
+its end (SC-11). A teardown leaves the page as served: each scene's cleanup
+runs after its context's revert and clears the zero transforms and opacities
+a revert leaves inline (the pull-back's, the reel track's, the years a strip
+had not rolled in yet).
+
+- **Opening** (`opening.ts`): ink bars, a 2.39:1 slit, the signature signing
+  itself (`draw` at three times a pen's pace) over "since 2015", the bars
+  opening; under 1.6s. Its strokes are hidden by CSS until the pen reaches
+  them, so a late module never shows a finished signature that then vanishes. Decided before the first paint by
+  the inline head script (`html.is-opening`): script, motion welcome, a first
+  visit this session (`sessionStorage["opening-seen"]`), landing at the top.
+  Never `html.opening`: `.opening { display: none }` would match `<html>`.
+  A key, wheel or touch hurries it (4x), and the gesture does not also
+  scroll: wheel and touchmove are stopped (Lenis included), scrolling keys
+  do nothing else, so the reader arrives on the first view they asked for.
+  Until the module starts the card is the loading state: the head script's
+  `stop()` fades it out (`html.opening-out`, 0.4s) and marks it seen if the
+  module has not started by 1.5s, on `.motion-off`, and at a 4s hard stop; a
+  module starting after 1s skips the signature and only opens the bars. It
+  never vanishes at a cut (SC-01). The e2e fixtures mark it seen unless a
+  spec sets `opening: true`.
+- **Hero** (`hero.ts`): on PC the pull-back -- `.hero-inner` pinned for 60%
+  of a screen while the storyboard frame scales back and the copy recedes. Pin the content, never a section: a
+  pinned box is `position: fixed`, and a link to it (the logo, `#home`)
+  cannot scroll to it. `.hero` is a flex box, so `pinSpacing: true` is spelled
+  out (ScrollTrigger turns it off for a flex parent).
+- **Pinned scenes run only at `SCENE_QUERY`** (1024 x 600 and up, motion
+  welcome) and only where their layout fits (`fittedScene()` in `scene.ts`):
+  a scene adds its layout class, measures, and stands down -- the section as
+  served -- when a box would end past the pinned screen; it re-checks on
+  resize and when `--nav-h` or `--banner-h` change. The pinned screen is
+  what the header and the consent banner leave (`100svh - --nav-h -
+  --banner-h`): nothing of a frame or a stage is ever under the banner, so
+  on a short laptop the reel may stand down until the banner is answered,
+  then comes back (SC-10). Their layouts live in `@media screen` (print gets
+  the page as served).
+- **Works reel** (`reel.ts`, `.is-reel`): the featured rows side by side in
+  one pinned screen, 0.6 of a screen of scroll per frame, a counter, an index
+  (from 1280px) and a progress line (all `aria-hidden`; the frames hold every
+  word and link). Each frame is "stacked" (screenshot across, words under in
+  two columns) or "beside", in a few proportions (`--reel-text`,
+  `--reel-shot`): the reel keeps the largest screenshot with which every frame
+  fits. One frame is current (`data-current`) and centred, the first and last
+  included (the track runs from frame 0 centred to frame n-1 centred); a
+  neighbour shows only its screenshot, dimmed: its words are faded (opacity
+  0, no pointer), never cut at the screen's edge, and never `aria-hidden` --
+  `:focus-within` shows them. Keyboard focus (`:focus-visible`) moving into a
+  frame scrolls the page to that frame's position; this is the only thing
+  that places the page for a control in the reel (`data-places-focus`:
+  focus.ts and the banner's lift skip it). Japanese titles are set at the
+  English size; one with katakana is sized to its column by its longest
+  katakana run (`data-kana-run`, `--kana-run` on `.featured-text`, so the
+  reveal's element carries no inline style).
+- **Method** (`comp.ts`): the sheet is blank paper (a scoped CSS start
+  state), then read (guides sweep in), structure (each box drawn, then named),
+  build (the screenshot fills in by region: header, first view, rest), verify
+  (lines fall back, the checked widths appear). Scrubbed by the steps where
+  the sheet is sticky (1024+; the step being read gets `data-active`), played
+  once on arrival elsewhere. No score ring: nothing unmeasured is shown.
+- **Journey strip** (`strip.ts`, `.is-strip`): the stages across, full bleed
+  to the left edge and the rail's lane on the right (an inner
+  `.strip-viewport`: a pin fixes the width it measures, so the pinned box
+  stays the column's width), the rail drawn to the screen's edge from the
+  timeline's progress, each year rolling up as its stage comes in. Its rows
+  are `align-content: start`, or a shorter stage's dot falls off the rail.
+  The viewport fades its edges (a mask over the gutter on the left, from a
+  stage's gap inside the column to the rail's lane on the right; `.strip` is
+  an inline-size container for that), so a stage leaving or waiting is never
+  cut mid-word. Otherwise the vertical rail, drawn as read (`rail()`).
+- **Header**: past the first view the pill reads Contact (`ctaLater`); the
+  bar's hairline shows once scrolled. No hide-on-scroll: the header is the
+  only nav. The chapter rail (1024+, `aria-hidden`, links out of the tab
+  order) marks the chapter in the right gutter, hidden over the first view;
+  it sits in the header's stacking context, so it cannot blend: the header
+  reports what is behind each item (`data-tone` on every `li`, a theatre band
+  or paper, one hit test per item once a frame at most), so a band's edge
+  crossing the rail leaves every label readable (SC-07).
 
 ### Theming: Quiet Cinema, one light theme
 
@@ -403,9 +514,11 @@ in one island cannot reach another.
 - The banner does not block the page, so it must never cover the focused
   control (SC 2.4.11): while it shows it sets `--banner-h` on `<html>`, which
   controls use as `scroll-margin-bottom` and the footer as extra bottom
-  padding (so the last controls can scroll clear), and a `focusin` handler
-  lifts anything still under it. It has no Escape-to-dismiss on purpose: an
-  explicit choice is the point.
+  padding (so the last controls can scroll clear), the pinned scenes as room
+  they leave free, and a `focusin` handler lifts anything still under it --
+  except inside `[data-places-focus]` (the reel), where a scroll would run
+  the scene instead of lifting the control. It has no Escape-to-dismiss on
+  purpose: an explicit choice is the point.
 
 ### Components
 
@@ -418,8 +531,8 @@ in one island cannot reach another.
   `components/projects/FilterSelect.tsx` -- its multi-select filter box (Radix
   Popover + an ARIA listbox; its words come in as `strings`). Radix comes from the single `radix-ui` package; there is no shadcn.
 - `images/signature.svg` -- an invented signature (never the owner's real
-  one), three centre-line strokes in writing order, inlined in About so it can
-  be drawn with stroke-dashoffset.
+  one), three centre-line strokes in writing order, inlined (About, the
+  header's logo, the opening) so it can be drawn with stroke-dashoffset.
 
 ### Images: astro:assets, nothing derived committed
 
@@ -445,7 +558,8 @@ a minute on images; Astro caches them in `node_modules/.astro`.
   (`tests/static/images.test.ts`). A screenshot for a project not yet listed
   waits in `src/images/unlisted/`.
 - Every image has a described alt ("Screenshot of {title}", translated) and
-  width/height; only the hero's loads eagerly (`tests/e2e/works.spec.ts`).
+  width/height; none is in the first view, so every one loads lazily
+  (`tests/e2e/works.spec.ts`).
 
 ### Path alias
 

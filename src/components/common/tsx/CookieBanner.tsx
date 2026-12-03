@@ -85,6 +85,12 @@ export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
   // one (a tall textarea, say) where it is. After the browser's own focus
   // scroll, lift whatever is still under the banner clear of it, never so far
   // that its top goes behind the header.
+  //
+  // Not a control in a scene that places the page for its own controls
+  // ([data-places-focus], the pinned Works reel: src/motion/scenes/scene.ts
+  // spells the same selector). There a scroll runs the scene, not the
+  // control: the lift moved the reel on a frame under the focused link. The
+  // reel leaves the banner's height free and brings the frame round itself.
   useEffect(() => {
     if (!visible) return;
     let raf = 0;
@@ -92,6 +98,7 @@ export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
       const el = e.target;
       const banner = bannerRef.current;
       if (!(el instanceof HTMLElement) || !banner || banner.contains(el) || el === document.body) return;
+      if (el.closest("[data-places-focus]")) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const box = el.getBoundingClientRect();

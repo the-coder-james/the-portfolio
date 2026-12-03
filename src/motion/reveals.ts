@@ -36,6 +36,8 @@ function settle(items: Element[]) {
     if (img) gsap.set(img, { clearProps: "transform" });
     const strokes = strokesOf(el);
     if (strokes.length) gsap.set(strokes, { clearProps: "strokeDasharray,strokeDashoffset,visibility" });
+    const labels = el.querySelectorAll("svg text");
+    if (labels.length) gsap.set(labels, { clearProps: "opacity" });
   }
 }
 

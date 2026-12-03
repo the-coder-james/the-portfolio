@@ -4,8 +4,8 @@
  *
  * - `[data-scrub="drift"]`: the Message rows slide, alternate rows in
  *   opposite directions (`--drift` adds to each row's resting offset).
- * - `[data-scrub="rail"]`: the Journey rail draws down the stages as they are
- *   read (`--rail-draw` scales the list's ::before).
+ * (The Journey rail, `[data-scrub="rail"]`, belongs to the Journey scene:
+ * src/motion/scenes/strip.ts.)
  *
  * The timecode is not motion: it is a readout of the scroll position, kept
  * with or without reduced motion.
@@ -27,13 +27,6 @@ export function bindScrubs(root: ParentNode = document) {
         { "--drift": `${DRIFT * dir}%`, ease: "none", scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: 0.8 } },
       );
     });
-  }
-  for (const list of root.querySelectorAll<HTMLElement>('[data-scrub="rail"]')) {
-    gsap.fromTo(
-      list,
-      { "--rail-draw": 0 },
-      { "--rail-draw": 1, ease: "none", scrollTrigger: { trigger: list, start: "top 75%", end: "clamp(bottom 75%)", scrub: 0.6 } },
-    );
   }
 }
 

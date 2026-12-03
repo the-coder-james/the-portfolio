@@ -148,9 +148,7 @@ function build(lang: Lang) {
     .map((t) => projects.find((p) => p.key === t))
     .filter((p): p is Project => Boolean(p));
 
-  // The hero's framed screenshot: the first featured client work that is live.
-  const heroWork = featured.find((p) => !p.personal && p.siteurl) ?? featured[0];
-
+  
   const sites = uniqueSites(projectsEn);
   const since = data.user.since;
   const years = new Date().getFullYear() - data.user.professional;
@@ -181,7 +179,6 @@ function build(lang: Lang) {
     experience,
     projects,
     featured,
-    heroWork,
     contact,
     method,
     kpis: data.hero.kpis.map((k) => ({ ...k, value: kpiValue[k.key] ?? "" })),

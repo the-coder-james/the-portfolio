@@ -149,14 +149,23 @@ test("MO-07: the timecode reads the scroll on PC, and is decoration", async ({ p
   expect(await tc.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
 });
 
-test("MO-08: the Journey rail draws down as the stages are read", async ({ page }) => {
+test("MO-08: the Journey rail draws as the stages are read", async ({ page }) => {
   await open(page);
   const draw = () => page.evaluate(() => Number(getComputedStyle(document.querySelector(".journey-list")!).getPropertyValue("--rail-draw")));
-  expect(await draw()).toBe(0);
+  const isStrip = await page.locator(".strip.is-strip").count();
+  if (!isStrip) {
+    // The vertical rail (a phone): undrawn until the stages are reached.
+    expect(await draw()).toBe(0);
+  } else {
+    // The film strip (PC): drawn to the screen's edge at the start, short
+    // of its full length.
+    expect(await draw()).toBeLessThan(1);
+  }
   await revealAll(page, "journey");
+  // Past the stages (and the strip's pin): the rail is drawn in full.
   await page.evaluate(() => {
-    const list = document.querySelector(".journey-list")!;
-    window.scrollTo({ top: list.getBoundingClientRect().bottom + window.scrollY, behavior: "instant" });
+    const contact = document.getElementById("contact")!;
+    window.scrollTo({ top: contact.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
   });
   await expect.poll(draw).toBeCloseTo(1, 2);
 });
@@ -181,7 +190,7 @@ test.describe("Lenis", () => {
     await page.mouse.move(700, 500);
     await page.mouse.wheel(0, 2400);
     await page.waitForTimeout(80);
-    await page.locator(".site-header a[href='#journey']").click();
+    await page.locator(".site-nav a[href='#journey']").click();
     await settle(page);
     expect(Math.abs(await sectionTop(page, "journey"))).toBe(0);
     expect(new URL(page.url()).hash).toBe("#journey");
@@ -318,13 +327,19 @@ test("MO-16: a text field tabbed to lands inside its scroll margins", async ({ p
   await page.setViewportSize({ width: 1024, height: 768 });
   await open(page);
   for (const id of ["works-search", "contact-name", "contact-message"]) {
-    // The field's bottom 18px below the fold, its caret just under it; the
-    // control before it focused without a scroll; then Tab.
+    // The control before it focused without a scroll; then the field's
+    // bottom 18px below the fold, its caret just under it; then Tab. Focus
+    // first: the control before the Works search is the reel's last link,
+    // and focusing it runs the reel to its frame (src/motion/scenes/reel.ts).
+    await page.evaluate((id) => {
+      const field = document.getElementById(id)!;
+      const stops = [...document.querySelectorAll<HTMLElement>("a[href], button, input, textarea, select, summary")].filter((e) => e.getClientRects().length);
+      stops[stops.indexOf(field) - 1].focus({ preventScroll: true });
+    }, id);
+    await settle(page);
     await page.evaluate((id) => {
       const field = document.getElementById(id)!;
       window.scrollTo({ top: scrollY + field.getBoundingClientRect().bottom - innerHeight - 18, behavior: "instant" });
-      const stops = [...document.querySelectorAll<HTMLElement>("a[href], button, input, textarea, select, summary")].filter((e) => e.getClientRects().length);
-      stops[stops.indexOf(field) - 1].focus({ preventScroll: true });
     }, id);
     await settle(page);
     const below = await page.evaluate((id) => Math.round(document.getElementById(id)!.getBoundingClientRect().bottom - innerHeight), id);
@@ -343,4 +358,26 @@ test("MO-16: a text field tabbed to lands inside its scroll margins", async ({ p
       });
     await expect.poll(fit, { message: id }).toEqual({ clearOfHeader: true, clearOfFold: true });
   }
+});
+
+test.describe("reduced motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("MO-17: tabbing to the skip link and through the header leaves the page where it is", async ({ page }, info) => {
+    // P4-QA (skip link): the skip link and the header are fixed, and sit
+    // inside their own scroll margin (the header's height). focus.ts used to
+    // "lift" each into its margins, moving the page about 70px up per Tab:
+    // a section landed at the top sat 72px down after the first one. A
+    // scroll cannot move a fixed box, so nothing is scrolled for one.
+    test.skip(info.project.name === "phone", "keyboard focus on PC");
+    await open(page, "method");
+    expect(Math.abs(await sectionTop(page, "method"))).toBe(0);
+    for (let k = 0; k < 4; k++) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await page.waitForTimeout(150);
+      expect(Math.abs(await sectionTop(page, "method")), `after Tab ${k + 1}`).toBe(0);
+    }
+    await expect(page.locator(".site-header a").first()).toBeVisible();
+  });
 });

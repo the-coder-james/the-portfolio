@@ -171,11 +171,16 @@ test.describe("E2E-21 the Works index, desktop", () => {
     await box(page, "Platform").click();
     await option(page, taglist[tagA].name).click();
     await option(page, taglist[tagB].name).click();
+    // Radix hands focus back to the box after Escape, asynchronously: wait
+    // for it, or under load it lands after the focus() below and Enter
+    // reopens the box instead of pressing the chip.
     await page.keyboard.press("Escape");
+    await expect(box(page, "Platform")).toBeFocused();
     const roleId = Object.keys(roles).find((r) => projects.some((p) => String(p.role) === r && (p.tags.includes(tagA) || p.tags.includes(tagB))))!;
     await box(page, "Role").click();
     await option(page, roles[roleId].name).click();
     await page.keyboard.press("Escape");
+    await expect(box(page, "Role")).toBeFocused();
 
     // A chip hands focus to the next chip...
     await chip(page, taglist[tagA].name).focus();
@@ -193,6 +198,7 @@ test.describe("E2E-21 the Works index, desktop", () => {
     await box(page, "Via").click();
     await listbox(page).getByRole("option").first().click();
     await page.keyboard.press("Escape");
+    await expect(box(page, "Via")).toBeFocused();
     await page.getByRole("button", { name: "Clear filters" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: /: remove filter$/ })).toHaveCount(0);
@@ -302,11 +308,10 @@ test.describe("E2E-21 without JavaScript", () => {
 });
 
 test.describe("E2E-38 images", () => {
-  test("the hero's frame loads first; everything else waits, and every image is described and sized", async ({ page }) => {
+  test("no image is in the first view; every one waits, and is described and sized", async ({ page }) => {
     await open(page, "home");
-    const hero = page.locator("#home .hero-frame img");
-    await expect(hero).toHaveAttribute("loading", "eager");
-    await expect(hero).toHaveAttribute("fetchpriority", "high");
+    // The hero's frame is a drawn storyboard (inline SVG), not a screenshot.
+    expect(await page.locator("#home img").count()).toBe(0);
     const imgs = await page.locator("main img").evaluateAll((els) =>
       els.map((e) => ({
         alt: e.getAttribute("alt"),
@@ -317,8 +322,8 @@ test.describe("E2E-38 images", () => {
         src: e.getAttribute("src"),
       })),
     );
-    // Hero, eight featured, the Method sheet, and the index (a batch of eight on a phone).
-    expect(imgs.length).toBeGreaterThanOrEqual(1 + 8 + 1 + 8);
+    // Eight featured, the Method sheet, and the index (a batch of eight on a phone).
+    expect(imgs.length).toBeGreaterThanOrEqual(8 + 1 + 8);
     for (const i of imgs) {
       expect(i.alt, i.src ?? "").toMatch(/\S/);
       expect(Number(i.w), "width").toBeGreaterThan(0);
@@ -326,7 +331,7 @@ test.describe("E2E-38 images", () => {
       expect(i.avif, `${i.src} offers AVIF`).toBe(true);
       expect(i.src, "served from the build, under the base path").toMatch(/^\/the-portfolio\/_astro\/.+\.webp$/);
     }
-    expect(imgs.filter((i) => i.loading !== "lazy")).toHaveLength(1);
+    expect(imgs.filter((i) => i.loading !== "lazy")).toEqual([]);
     await settle(page);
   });
 });

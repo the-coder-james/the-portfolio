@@ -310,13 +310,22 @@ a { color: var(--c-link); text-underline-offset: 0.2em; }
    labels are the longer; tests/e2e/header.spec.ts sweeps the widths). */
 .site-logo {
   flex-shrink: 0;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.25rem;
-  letter-spacing: 0.32em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--t-ink);
   text-decoration: none;
+}
+.site-logo:hover { color: var(--t-ai); }
+/* The mark: the signature (src/images/signature.svg). Drawn at a fifth of
+   its size, its strokes would thin to half a pixel: they keep one weight on
+   screen instead, the closing dot a little heavier so it reads as a dot. */
+.site-logo-mark { display: block; }
+.site-logo-mark svg { display: block; height: 40px; width: auto; }
+.site-logo-mark path { vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
+.site-logo-mark path:last-of-type { stroke-width: 2.6px; }
+@media (max-width: 767px) {
+  .site-logo-mark svg { height: 34px; }
 }
 .site-nav { margin-left: auto; }
 .site-nav ul { display: flex; gap: 4px 22px; flex-wrap: wrap; }
@@ -488,8 +497,9 @@ html.menu-open { overflow: hidden; }
   align-self: center;
 }
 
-/* The frame: one real site, captioned like a cinema marquee. Phase 4 pans it
-   (the "long take") and pulls it back into the Works reel. */
+/* The frame: a storyboard of a page -- grid, wireframe, redlines -- captioned
+   like a film's frame (Hero.astro). With motion it draws itself in, and on PC
+   the first view is held while it draws back (src/motion/scenes/hero.ts). */
 .hero-frame {
   grid-area: frame;
   margin: 0;
@@ -513,16 +523,23 @@ html.menu-open { overflow: hidden; }
 .hero-frame-title { color: var(--c-fg); }
 .hero-frame-window {
   aspect-ratio: 4 / 5;
-  /* The screenshot covers this box, so it is painted at the box's HEIGHT
-     times its own aspect ratio; Hero.astro's sizes follow this bound. */
+  /* Bounded by the screen's height: the hero is one screen. Wider than 4:5
+     when the bound bites, the storyboard shows its top (it slices). */
   max-height: min(54svh, 620px);
   width: 100%;
   overflow: hidden;
   border: 1px solid var(--c-rule);
   background: var(--t-paper-2);
 }
-.hero-frame-window :is(picture, img) { display: block; width: 100%; height: 100%; }
-.hero-frame-window img { object-fit: cover; object-position: top center; }
+.storyboard { display: block; width: 100%; height: 100%; }
+.storyboard :is(path, rect) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* The column grid, faint; the page in ink; the measurements in vermilion,
+   as a designer marks a comp. Decoration (aria-hidden): no contrast duty. */
+.sb-grid path { stroke: var(--t-ai); stroke-width: 0.8; stroke-dasharray: 3 4; opacity: 0.35; }
+.sb-wire :is(path, rect) { stroke: var(--t-ink-2); stroke-width: 1.2; }
+.sb-wire .sb-type { stroke: var(--t-ink); stroke-width: 9; stroke-linecap: butt; }
+.sb-red path { stroke: var(--t-shu); stroke-width: 1; }
+.sb-red text { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em; fill: var(--t-shu); }
 
 /* Japanese: the catch is its own grid item. On PC it stands vertically
    (tategaki) in the right-hand column, one phrase per column; on a phone it
@@ -619,7 +636,7 @@ html.menu-open { overflow: hidden; }
   position: relative;
   /* Clips only sideways, so decoration past an edge cannot widen the page.
      Never overflow: hidden -- that makes a scroll container, and breaks the
-     sticky and scroll-driven scenes the later phases add. */
+     sticky and the pinned, scroll-driven scenes (src/motion/scenes). */
   overflow-x: clip;
   padding-block: var(--chapter-pad);
 }
@@ -726,7 +743,8 @@ html.menu-open { overflow: hidden; }
   margin-bottom: 24px;
 }
 /* The featured works as editorial rows: a large screenshot beside the text,
-   sides alternating. Phase 4 turns this into the pinned reel. */
+   sides alternating. On a PC with motion they become the pinned reel
+   (src/motion/scenes/reel.ts, the Scenes block below). */
 .featured-list {
   display: grid;
   gap: clamp(64px, 9vw, 128px);
@@ -1397,6 +1415,339 @@ html.motion-off .timecode { display: none; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-stopped { overflow: clip; }
 .lenis.lenis-smooth iframe { pointer-events: none; }
+
+/* ---- Scenes (src/motion/scenes) ----------------------------------------- */
+
+/* Each scene re-lays its section out only while it runs (a class the scene
+   sets: .is-reel, .is-strip), and only on screen: print, and every reader
+   the scenes do not run for, get the section as served. */
+
+/* -- The opening: two ink bars hold a 2.39:1 slit, the signature signs
+      itself, the bars open. Shown only while html.is-opening is set
+      (layout.astro). Its strokes wait hidden for the pen: before the motion
+      module arrives the card is blank paper, never a finished signature
+      that then vanishes to be drawn. */
+.opening { display: none; }
+html.is-opening .opening {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  pointer-events: none;
+  transition: opacity 0.4s ease-out;
+}
+/* A card the motion module never took (layout.astro's stop()) fades out. */
+html.opening-out .opening { opacity: 0; }
+.opening-bar { background: var(--t-ink); }
+.opening-slit {
+  height: min(100svh, 100vw / 2.39);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: var(--t-paper);
+}
+.opening-mark { width: min(360px, 60vw); color: var(--t-ink); }
+.opening-mark svg { display: block; width: 100%; height: auto; }
+html.is-opening .opening-mark path { visibility: hidden; }
+.opening-since { opacity: 0; }
+.opening-since { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.24em; color: var(--t-ink-2); }
+
+/* -- The header past the first view: a hairline once the page has moved. */
+.site-header { transition: border-color 0.3s; }
+.site-header[data-scrolled="false"] { border-bottom-color: transparent; }
+
+/* -- The chapter rail (PC): the chapters down the right edge, in the gutter,
+      the one being read in ink with a vermilion dot. The header says what is
+      behind each item (data-tone on the li), so every label reads on the
+      paper and on the theatre bands alike, a band's edge crossing the rail
+      included. It replaces the nav's own dot where it shows. */
+.chapter-rail { display: none; }
+@media (min-width: 1024px) {
+  .chapter-rail {
+    position: fixed;
+    top: 50%;
+    right: 6px;
+    translate: 0 -50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    transition: opacity 0.4s, visibility 0.4s;
+  }
+  .chapter-rail[data-hidden="true"] { opacity: 0; visibility: hidden; }
+  .chapter-rail li { position: relative; display: grid; justify-items: center; }
+  .chapter-rail a {
+    writing-mode: vertical-rl;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    color: var(--t-ink-2);
+    text-decoration: none;
+  }
+  .chapter-rail a:hover,
+  .chapter-rail a[data-current] { color: var(--t-ink); }
+  .chapter-rail li:has(> a[data-current])::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: var(--t-shu);
+  }
+  .chapter-rail li[data-tone="dark"] a { color: var(--t-on-theatre-2); }
+  .chapter-rail li[data-tone="dark"] a:hover,
+  .chapter-rail li[data-tone="dark"] a[data-current] { color: var(--t-on-theatre); }
+  .chapter-rail li[data-tone="dark"]:has(> a[data-current])::before { background: var(--t-shu-on-dark); }
+  .js .site-nav a[aria-current="true"]::after { display: none; }
+}
+
+/* -- Works, the reel. The counter, the index and the progress line are the
+      reel's alone; the frames are the featured rows, laid side by side. */
+.reel-counter, .reel-index, .reel-progress { display: none; }
+@media screen {
+  /* A pinned scene has the screen the header and the consent banner leave:
+     while the banner shows (--banner-h, CookieBanner) nothing of a frame or
+     a stage is under it, and a link tabbed to in the reel lands in full
+     view (SC 2.4.11). scene.ts re-fits the scene as the banner comes and
+     goes. */
+  .reel.is-reel {
+    box-sizing: border-box;
+    height: calc(100svh - var(--nav-h) - var(--banner-h, 0px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(12px, 2.4svh, 28px) clamp(28px, 3vw, 48px);
+    padding-block: clamp(12px, 3svh, 32px);
+  }
+  .is-reel .reel-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .is-reel .works-subhead { margin-bottom: 0; }
+  .is-reel .reel-counter {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    letter-spacing: 0.16em;
+    color: var(--c-fg-2);
+  }
+  .is-reel .reel-counter span { color: var(--c-signal); }
+  /* The frames run past the screen's edge: clipped sideways only, never a
+     scroll container (the page is the only scroller). The viewport is a size
+     container, so a frame is laid out for the room it really has. */
+  .is-reel .reel-viewport {
+    --edge: 24px;
+    min-height: 0;
+    overflow-x: clip;
+    container: reel / size;
+    /* Between two rest positions the scrub is continuous, so the frame the
+       counter calls current can reach the viewport's edge on its way: there
+       it fades out, as the strip's stages do, instead of being cut mid-word.
+       At rest every frame is centred clear of the fade. */
+    mask-image: linear-gradient(to right, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
+  }
+  .is-reel .featured-list { display: flex; align-items: center; gap: 5cqw; width: max-content; height: 100%; }
+  /* Where the screen has the height: the screenshot across the frame, as
+     large as the height allows, the words under it in two columns (title
+     and meta | description and link). */
+  .is-reel .featured-item {
+    flex: none;
+    /* --reel-text: the height kept for the words under the screenshot
+       (reel.ts tries a few, for the largest screenshot that fits). */
+    width: min(92cqw, (100cqh - var(--reel-text, 300px)) * 1.6);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .is-reel .featured-item:nth-child(even) .featured-shot { order: 0; }
+  /* One frame is current (reel.ts), centred. A neighbour shows only its
+     screenshot, dimmed: its words would be cut by the screen's edge, so they
+     wait, faded, until their frame comes round. Faded, never hidden:
+     assistive technology still reads them, the keyboard still reaches them,
+     and focus inside a frame shows its words at once (as the reel brings it
+     round). The pointer goes through them meanwhile. */
+  .is-reel .featured-text { transition: opacity 0.35s; }
+  .is-reel .featured-item:not([data-current], :focus-within) .featured-text { opacity: 0; pointer-events: none; }
+  .is-reel .featured-shot picture { transition: opacity 0.35s; }
+  .is-reel .featured-item:not([data-current], :focus-within) .featured-shot picture { opacity: 0.4; }
+  .is-reel .featured-text {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 8px 32px;
+    align-content: start;
+  }
+  .is-reel .featured-text > :is(.featured-index, .featured-title, .work-meta) { grid-column: 1; }
+  .is-reel .featured-text > .featured-desc { grid-column: 2; grid-row: 1 / 4; }
+  .is-reel .featured-text > :is(.text-link, .work-nolink) { grid-column: 2; grid-row: 4; justify-self: start; }
+  .is-reel .featured-desc { font-size: 0.875rem; }
+  /* Japanese titles in the reel: the English size, as most are Latin
+     ("the-gym-app"), and a kanji title breaks between its phrases. One with
+     katakana is sized to its column by its longest katakana run
+     (--kana-run, Works.astro: ホールディングス is 8), so that word is never
+     split -- and only as small as that word needs (no 1.125rem floor). */
+  .is-reel .featured-title:lang(ja) { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+  .is-reel .featured-title:lang(ja)[data-kana-run] { font-size: min(2.5rem, 100cqi / (var(--kana-run) * 1.1)); }
+  .is-reel .reel-progress { display: block; grid-column: 1 / -1; height: 1px; background: var(--c-rule); }
+  .reel-progress span { display: block; height: 100%; background: var(--c-signal); transform: scaleX(0); transform-origin: left; }
+}
+/* A wide, short screen (a laptop): the screenshot beside its words, the
+   frame the reel's full width. reel.ts picks the layout that fits with the
+   larger screenshot (data-frame). */
+@media screen {
+  .is-reel[data-frame="beside"] .featured-item {
+    width: 92cqw;
+    /* --reel-shot: the screenshot's share of the frame, against the words' 1. */
+    grid-template-columns: minmax(0, var(--reel-shot, 1.25fr)) minmax(0, 1fr);
+    gap: clamp(24px, 3cqw, 48px);
+    align-items: center;
+  }
+  .is-reel[data-frame="beside"] .featured-shot { max-height: 100cqh; }
+  .is-reel[data-frame="beside"] .featured-text { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .is-reel[data-frame="beside"] .featured-text > * { grid-column: 1; grid-row: auto; }
+}
+/* The index only where there is room beside the frames. */
+@media screen and (min-width: 1280px) {
+  .is-reel .reel-index {
+    display: grid;
+    grid-row: 2;
+    grid-column: 2;
+    align-content: center;
+    width: 220px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+.reel-index button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-align: left;
+  color: var(--c-fg-2);
+  cursor: pointer;
+}
+.reel-index button:hover,
+.reel-index button[data-current] { color: var(--c-fg); }
+.reel-index button span { flex: none; }
+.reel-index button[data-current] span { color: var(--c-signal); }
+
+/* -- Method: the comp sheet is blank paper until the scene draws it (the
+      start state, scoped like the reveals'); the steps mark the one that is
+      scrubbing it. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js:not(.motion-off) [data-scene="comp"]:not([data-revealed]) :is(.comp-redlines, .comp-sheet-frame picture, .comp-verify) { opacity: 0; }
+}
+.method-steps.is-scrubbed .method-step { transition: border-color 0.3s; }
+.method-steps.is-scrubbed .method-step:not([data-active]) .method-step-title { color: var(--c-fg-2); }
+.method-steps.is-scrubbed .method-step[data-active] { border-top-color: var(--c-signal); }
+.comp-sheet-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-top: 12px; }
+.comp-sheet-foot .comp-sheet-caption { margin-top: 0; }
+.comp-verify { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-fg-2); }
+.comp-verify-width { color: var(--c-fg); }
+.comp-verify-width > [aria-hidden] { color: var(--c-signal); }
+.comp-verify-unit { margin-left: 1px; color: var(--c-fg-2); }
+
+/* -- Journey, the strip: the stages side by side, the year over the line
+      and the stage under it; the rail runs across. Each year rolls up into
+      a window its own height. */
+.journey-year > span { display: inline-block; }
+@media screen {
+  .strip.is-strip {
+    box-sizing: border-box;
+    height: calc(100svh - var(--nav-h) - var(--banner-h, 0px));
+    /* The column's width, for the viewport's edge fade (100cqw). */
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+  }
+  /* Full bleed: the strip runs to the screen's left edge and up to the
+     chapter rail's lane on the right (a film does not stop at the column),
+     its first stage still lined up with the column. The pinned box itself
+     stays the column's width (a pin fixes the width it measures); this layer
+     inside it reaches out. */
+  .is-strip .strip-viewport {
+    --rail-lane: 36px;
+    flex: 1;
+    /* A flex item is at least as wide as its content by default: the whole
+       strip, which then neither clips nor travels. */
+    min-width: 0;
+    overflow-x: clip;
+    margin-inline: calc(50% - 50vw) calc(50% - 50vw + var(--rail-lane));
+    padding-inline: calc(50vw - 50%) calc(50vw - 50% - var(--rail-lane));
+    /* A stage leaving at the screen's edge, or waiting at the rail's lane,
+       fades out instead of being cut mid-word: across the gutter on the
+       left (--edge: 100cqw is the column), and on the right from a stage's
+       gap inside the column (empty: a stage's own right padding, where the
+       last one's words have ended) to the lane. The strip is whole inside
+       the column at both ends of its run. */
+    --edge: calc(50vw - 50cqw);
+    --stage-gap: 48px;
+    mask-image: linear-gradient(to right, transparent, #000 var(--edge), #000 calc(100% - var(--edge) + var(--rail-lane) - var(--stage-gap)), transparent);
+  }
+  .is-strip .journey-list {
+    --year: 3rem;
+    --rail-y: calc(var(--year) + 18px);
+    display: flex;
+    width: max-content;
+    border-top: 0;
+  }
+  .is-strip .journey-list::before {
+    top: var(--rail-y);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 1px;
+    transform: scaleX(var(--rail-draw, 1));
+    transform-origin: left;
+  }
+  .is-strip .journey-stage {
+    flex: none;
+    width: clamp(300px, 28vw, 400px);
+    grid-template-columns: minmax(0, 1fr);
+    /* Rows as tall as their content, in every stage alike: stretched to the
+       tallest stage, a shorter one's year row grew and its dot fell off the
+       rail. */
+    align-content: start;
+    gap: 36px;
+    padding: 0 var(--stage-gap) 0 0;
+    border-bottom: 0;
+  }
+  .is-strip .journey-year { height: var(--year); font-size: var(--year); overflow: clip; }
+  .is-strip .journey-body { padding-left: 0; }
+  .is-strip .journey-body::before { top: -23px; left: 0; }
+}
+
+/* Print: every scene as served. A pin's spacer, a reel or strip caught part
+   way, the hero mid pull-back and the comp sheet mid-draw all print whole. */
+@media print {
+  .opening { display: none !important; }
+  .pin-spacer { padding: 0 !important; height: auto !important; width: auto !important; }
+  :is(.hero, .reel, .strip, .hero-frame, .hero-copy, .kpi-strip, .hero-vertical, .hero-catch-vertical, .featured-list, .journey-list) {
+    position: static !important;
+    transform: none !important;
+    opacity: 1 !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    inset: auto !important;
+  }
+  [data-scene="comp"] :is(.comp-redlines, .comp-redlines *, picture, .comp-verify, .comp-verify *) {
+    opacity: 1 !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+  .journey-year > span { transform: none !important; }
+}
 
 /* ---- Motion preferences ------------------------------------------------- */
 

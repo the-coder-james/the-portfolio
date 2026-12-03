@@ -321,7 +321,11 @@
       "href": "#works"
     },
     "scrollHint": "Scroll",
-    "frameLabel": "Now showing"
+    "frame": {
+      "label": "Storyboard",
+      "title": "From comp to code",
+      "meta": "1440 × 900"
+    }
   },
   "message": {
     "eyebrow": "Message",
@@ -440,6 +444,9 @@
       "rights": "All rights reserved"
     },
     "logoLabel": "JAMES, home",
-    "navLabel": "Primary"
+    "navLabel": "Primary",
+    "opening": {
+      "since": "since {year}"
+    }
   }
 }

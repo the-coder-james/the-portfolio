@@ -9,9 +9,9 @@ import { displayReveal, type Lang } from "@/lib/i18n"
 
 /**
  * Works, the main act: the eight featured works as editorial rows in the dark
- * band (Phase 4 turns them into the pinned reel; this markup stays its
- * no-script and reduced-motion form), then every project in the searchable,
- * filterable index.
+ * band -- on a PC with motion, the pinned horizontal reel; this markup is its
+ * no-script, reduced-motion and small-screen form -- then every project in
+ * the searchable, filterable index.
  */
 interface Props {
   content: Content;
@@ -22,6 +22,15 @@ const { content, mirror } = Astro.props;
 const t = content.data.ui.works;
 const alt = (p: Project) => t.screenshotAlt.replace("{title}", p.title);
 const meta = (p: Project) => [p.year, p.role, p.tech, p.provider];
+/**
+ * A title's longest katakana run (ホールディングス: 8), or undefined: the reel
+ * sizes a Japanese title with katakana to its column by it, so the word
+ * never splits (global.css, Scenes).
+ */
+const kanaRun = (title: string) => {
+  const run = Math.max(0, ...(title.match(/[゠-ヿ]+/g) ?? []).map((r) => r.length));
+  return run || undefined;
+};
 
 const items: WorkItem[] = await Promise.all(
   content.projects.map(async (p) => ({
@@ -57,36 +66,56 @@ const strings = {
     <div class="wrap">
       <ChapterHead chapter="works" title={content.chapters.works} ghost={mirror.chapters.works} ghostLang={mirror.lang} onDark />
 
-      <h3 class="works-subhead">{t.featured}</h3>
-      <ol class="featured-list">
-        {content.featured.map((p, i) => (
-          <li class="featured-item" data-reveal-group>
-            <figure class="featured-shot" data-reveal="wipe">
-              <Picture
-                src={featuredImages[i]}
-                alt={alt(p)}
-                formats={["avif"]}
-                fallbackFormat="webp"
-                quality={QUALITY}
-                {...pictureWidths(featuredImages[i], [640, 960, 1280])}
-                sizes="(min-width: 1024px) 56vw, 100vw"
-                loading="lazy"
-              />
-            </figure>
-            <div class="featured-text">
-              <p class="featured-index" aria-hidden="true">{String(i + 1).padStart(2, "0")} / {String(content.featured.length).padStart(2, "0")}</p>
-              <h4 class="featured-title" data-reveal={displayReveal(content.lang)}>{p.title}</h4>
-              <p class="work-meta">
-                {meta(p).map((m) => <span>{m}</span>)}
-              </p>
-              <p class="featured-desc">{p.description}</p>
-              {p.siteurl
-                ? <a class="text-link" href={p.siteurl}>{isCodeLink(p.siteurl) ? t.viewCode : t.visit}<span class="sr-only">: {p.title}</span></a>
-                : <p class="work-nolink">{t.noLink}{p.reason && <span>. {p.reason}</span>}</p>}
-            </div>
-          </li>
-        ))}
-      </ol>
+      {/* The featured works: editorial rows as served. On a PC screen with
+          motion welcome, src/motion/scenes/reel.ts makes this the pinned,
+          horizontal reel (.is-reel): the counter, the index and the progress
+          line exist only for it, and are decoration -- the frames themselves
+          hold every word and link, in order. */}
+      <div class="reel" data-scene="reel">
+        <div class="reel-head">
+          <h3 class="works-subhead">{t.featured}</h3>
+          <p class="reel-counter" aria-hidden="true"><span data-reel-current>01</span> / {String(content.featured.length).padStart(2, "0")}</p>
+        </div>
+        <div class="reel-viewport">
+          <ol class="featured-list">
+            {content.featured.map((p, i) => (
+              <li class="featured-item" data-reveal-group>
+                <figure class="featured-shot" data-reveal="wipe">
+                  <Picture
+                    src={featuredImages[i]}
+                    alt={alt(p)}
+                    formats={["avif"]}
+                    fallbackFormat="webp"
+                    quality={QUALITY}
+                    {...pictureWidths(featuredImages[i], [640, 960, 1280])}
+                    sizes="(min-width: 1024px) 56vw, 100vw"
+                    loading="lazy"
+                  />
+                </figure>
+                {/* --kana-run is set here, not on the title: a reveal ends with no inline
+                    style on the element it played on. */}
+                <div class="featured-text" style={kanaRun(p.title) ? `--kana-run: ${kanaRun(p.title)}` : undefined}>
+                  <p class="featured-index" aria-hidden="true">{String(i + 1).padStart(2, "0")} / {String(content.featured.length).padStart(2, "0")}</p>
+                  <h4 class="featured-title" data-reveal={displayReveal(content.lang)} data-kana-run={kanaRun(p.title)}>{p.title}</h4>
+                  <p class="work-meta">
+                    {meta(p).map((m) => <span>{m}</span>)}
+                  </p>
+                  <p class="featured-desc">{p.description}</p>
+                  {p.siteurl
+                    ? <a class="text-link" href={p.siteurl}>{isCodeLink(p.siteurl) ? t.viewCode : t.visit}<span class="sr-only">: {p.title}</span></a>
+                    : <p class="work-nolink">{t.noLink}{p.reason && <span>. {p.reason}</span>}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <ol class="reel-index" aria-hidden="true">
+          {content.featured.map((p, i) => (
+            <li><button type="button" tabindex="-1" data-reel-to={i}><span>{String(i + 1).padStart(2, "0")}</span> {p.title}</button></li>
+          ))}
+        </ol>
+        <div class="reel-progress" aria-hidden="true"><span></span></div>
+      </div>
     </div>
   </div>
 

@@ -20,7 +20,15 @@
  * move the page under the pointer; a script that moves focus (an island
  * handing it on, often with preventScroll) places the page itself. A wheel or
  * touch while we wait means the reader has moved on; nothing is done then.
+ *
+ * Nor is anything done for a control that scrolling cannot move: one in a
+ * fixed box (the skip link, the header, a pinned scene) is where it is
+ * whatever the page does. The skip link sits 8px from the top, inside its
+ * own scroll margin (the header's height), and "lifting" it moved the page
+ * 72px up under the reader on the first Tab. A pinned scene that places the
+ * page for its own controls (the reel: data-places-focus) is left to do so.
  */
+import { PLACES_FOCUS } from "@/motion/scenes/scene";
 
 /** Focus targets that carry scroll margins (global.css, the `:focus` rule). */
 const CONTROL = "a, button, input, textarea, select, summary, [tabindex]:not(section, main)";
@@ -28,6 +36,14 @@ const CONTROL = "a, button, input, textarea, select, summary, [tabindex]:not(sec
 const STILL_FRAMES = 3;
 /** Give up waiting after this many frames (~2s): a scroll that never ends. */
 const MAX_FRAMES = 120;
+
+/** Is `el` in a fixed box (itself included), which no scroll can move? */
+function isFixed(el: Element) {
+  for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+    if (getComputedStyle(n).position === "fixed") return true;
+  }
+  return false;
+}
 
 /** Starts watching focus; returns the function that stops. */
 export function keepFocusInView(): () => void {
@@ -56,6 +72,7 @@ export function keepFocusInView(): () => void {
         raf = requestAnimationFrame(check);
         return;
       }
+      if (el.closest(PLACES_FOCUS) || isFixed(el)) return;
       const cs = getComputedStyle(el);
       const box = el.getBoundingClientRect();
       const top = parseFloat(cs.scrollMarginTop) || 0;

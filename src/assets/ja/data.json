@@ -141,7 +141,10 @@
       "label": "実績を見る"
     },
     "scrollHint": "スクロール",
-    "frameLabel": "上映中"
+    "frame": {
+      "label": "絵コンテ",
+      "title": "カンプから実装へ"
+    }
   },
   "message": {
     "eyebrow": "メッセージ",

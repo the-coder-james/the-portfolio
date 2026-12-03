@@ -1,8 +1,6 @@
 ---
-import { Picture } from "astro:assets"
-import { QUALITY, pictureWidths, projectImage, size } from "@/lib/images"
-import type { Content } from "@/lib/content"
 import { displayReveal, type Lang } from "@/lib/i18n"
+import type { Content } from "@/lib/content"
 
 /**
  * The first view. The catch line is the page's <h1>.
@@ -14,10 +12,13 @@ import { displayReveal, type Lang } from "@/lib/i18n"
  * catch stands beside the English one as a vertical decoration, the mirror of
  * the ghost headings. The numbers are derived from the data (src/lib/content.ts).
  *
- * The frame holds one real site (content.heroWork), captioned like a cinema
- * marquee. It is the page's largest image, so it loads eagerly at high
- * priority; Phase 4 makes it the "long take" that pans and pulls back into
- * the Works reel.
+ * The frame holds a storyboard, not a project: a page drawn the way a
+ * designer's comp is read -- the column grid, the wireframe, the redline
+ * measurements -- captioned like a film's frame. It is the page's claim
+ * (a comp, built exactly) before any work is shown, and it draws itself in
+ * with the first view (the `draw` reveal, sketched). Decoration: aria-hidden;
+ * the caption carries the words. On PC the first view is held while the
+ * frame draws back (src/motion/scenes/hero.ts).
  */
 interface Props {
   content: Content;
@@ -29,23 +30,13 @@ const { hero } = content.data;
 const ja = content.lang === "ja";
 /** "デザインを、ピクセル単位で形に。" -> ["デザインを、", "ピクセル単位で形に。"] */
 const phrases = (s: string) => s.split(/(?<=、)/);
-const work = content.heroWork;
-const frameImage = await projectImage(work.image.url);
-const frameAlt = content.data.ui.works.screenshotAlt.replace("{title}", work.title);
 
-// The screenshot COVERS the frame's window (global.css .hero-frame-window), a
-// box taller than it is wide, so it is painted at the window's height times
-// the screenshot's aspect ratio -- far wider than the column. `sizes` says so,
-// or the browser picks a candidate for the column and upscales it (P2-QA-02).
-// The window's height: on PC min(54svh, 620px, 1.25 x its column, at most
-// ~40vw wide); on a phone 11/16 of its width (the screen less 20px gutters).
-const { width: srcW, height: srcH } = size(frameImage);
-const ar = srcW / srcH;
-const r = (n: number) => Math.ceil(n * 10) / 10;
-const frameSizes = [
-  `(max-width: 767px) calc((100vw - 40px) * ${r((11 / 16) * ar)})`,
-  `min(${r(54 * ar)}vh, ${Math.ceil(620 * ar)}px, ${r(40 * 1.25 * ar)}vw)`,
-].join(", ");
+// The storyboard, in a 400 x 500 frame (the window's 4:5 on PC; a phone's
+// wider window shows its top, preserveAspectRatio="xMidYMin slice"). Strokes
+// are listed in the order a designer would draw them: grid, page, then the
+// redlines that measure it.
+const grid = [40, 104, 168, 232, 296, 360];
+const cards = [40, 152, 264];
 ---
 
 <section id="home" class:list={["hero", { "hero-ja": ja }]} aria-labelledby="home-title" tabindex="-1">
@@ -59,25 +50,43 @@ const frameSizes = [
 
     <figure class="hero-frame">
       <figcaption class="hero-frame-label">
-        <span class="hero-frame-now">{hero.frameLabel}</span>
-        <span class="hero-frame-title">{work.title}</span>
-        <span class="hero-frame-year">{work.year}</span>
+        <span class="hero-frame-now">{hero.frame.label}</span>
+        <span class="hero-frame-title">{hero.frame.title}</span>
+        <span class="hero-frame-meta">{hero.frame.meta}</span>
       </figcaption>
       <div class="hero-frame-window">
-        {/* Up to 1920: a 1440x900 screen at 2x paints it ~1750px wide.
-            pictureWidths() makes the fallback src one of the widths, so no
-            full-size render is written (P2-QA-08). */}
-        <Picture
-          src={frameImage}
-          alt={frameAlt}
-          formats={["avif"]}
-          fallbackFormat="webp"
-          quality={QUALITY}
-          {...pictureWidths(frameImage, [640, 960, 1280, 1920])}
-          sizes={frameSizes}
-          loading="eager"
-          fetchpriority="high"
-        />
+        <svg class="storyboard" viewBox="0 0 400 500" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false" data-reveal="draw" data-draw="sketch">
+          <g class="sb-grid">
+            {grid.map((x) => <path d={`M${x} 24V476`} />)}
+          </g>
+          <g class="sb-wire">
+            <rect x="24" y="24" width="352" height="40" />
+            <rect x="40" y="36" width="48" height="16" />
+            <path d="M232 44H256M268 44H292M304 44H328M340 44H360" />
+            <path class="sb-type" d="M40 118H226M40 144H196M40 170H212" />
+            <path d="M40 198H206M40 212H186" />
+            <rect x="40" y="234" width="88" height="28" rx="14" />
+            <rect x="248" y="100" width="112" height="168" />
+            <path d="M248 100L360 268M360 100L248 268" />
+            <path d="M24 300H376" />
+            {cards.map((x) => (
+              <>
+                <rect x={x} y="324" width="96" height="120" />
+                <path d={`M${x + 12} 412H${x + 72}M${x + 12} 426H${x + 56}`} />
+              </>
+            ))}
+          </g>
+          <g class="sb-red">
+            <path d="M24 12H376M24 7V17M376 7V17" />
+            <path d="M14 64V100M9 64H19M9 100H19" />
+            {/* The gutter between two cards, measured inside the frame (its foot is
+                sliced off where the window is wider than 4:5). */}
+            <path d="M136 384H152M136 379V389M152 379V389" />
+            <text x="200" y="9" text-anchor="middle">1440</text>
+            <text x="8" y="86" text-anchor="middle">48</text>
+            <text x="144" y="402" text-anchor="middle">24</text>
+          </g>
+        </svg>
       </div>
     </figure>
 

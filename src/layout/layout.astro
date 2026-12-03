@@ -62,16 +62,48 @@ const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorant
         second, so a shorter wait would take the motion from exactly the
         readers whose chunk is merely late, while a failed one no longer
         waits at all. The only page held back the full 3s is one whose chunk
-        neither arrives nor fails. */}
+        neither arrives nor fails.
+        The opening title card (Page.astro) is decided here, before the first
+        paint, or the hero would show and then be covered: html.is-opening for a
+        first visit this session, with motion welcome, landing at the top (a
+        link into a section skips it). It never outlives its safety nets: the
+        same give-up as the reveals, a 1.5s limit on waiting for the module,
+        and a hard stop at 4s, each fading it out (stop()). */}
     <script is:inline>
       (function (d) {
         d.classList.add('js');
-        var off = function () { if (!d.hasAttribute('data-motion')) d.classList.add('motion-off'); };
+        // Ends an opening card the motion module has not taken: it fades
+        // out (html.opening-out, global.css) rather than vanishing at a
+        // cut, and counts as seen.
+        var stop = function () {
+          if (!d.classList.contains('is-opening') || d.classList.contains('opening-out')) return;
+          d.classList.add('opening-out');
+          try { sessionStorage.setItem('opening-seen', '1'); } catch (e) {}
+          setTimeout(function () { d.classList.remove('is-opening', 'opening-out'); }, 400);
+        };
+        var off = function () {
+          if (d.hasAttribute('data-motion')) return;
+          d.classList.add('motion-off');
+          stop();
+        };
         addEventListener('error', function (e) {
           var t = e.target;
           if (t && t.tagName === 'SCRIPT' && t.type === 'module') off();
         }, true);
         setTimeout(off, 3000);
+        try {
+          var top = !location.hash || location.hash === '#home';
+          if (top && matchMedia('(prefers-reduced-motion: no-preference)').matches && !sessionStorage.getItem('opening-seen')) {
+            d.classList.add('is-opening');
+            // Until the module comes, the card is the page's loading state:
+            // never for longer than 1.5s. A module that has started owns it
+            // (and ends it within 1.6s); 4s stops one stuck all the same.
+            setTimeout(function () { if (!d.hasAttribute('data-motion')) stop(); }, 1500);
+            setTimeout(stop, 4000);
+          }
+        } catch (e) {
+          // No storage: no opening, rather than one on every load.
+        }
       })(document.documentElement);
     </script>
     {preloads.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
