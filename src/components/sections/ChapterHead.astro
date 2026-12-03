@@ -1,6 +1,6 @@
 ---
 import { CHAPTERS, type Chapter } from "@/lib/content"
-import type { Lang } from "@/lib/i18n"
+import { displayReveal, otherLang, type Lang } from "@/lib/i18n"
 
 /**
  * A chapter's heading: the real <h2> in the page's language, with the same
@@ -19,14 +19,16 @@ interface Props {
 }
 
 const { chapter, title, ghost, ghostLang, lede, onDark = false } = Astro.props;
+const own = otherLang(ghostLang)
 const number = String(CHAPTERS.indexOf(chapter) + 1).padStart(2, "0");
 ---
 
-<header class:list={["chapter-head", { "on-dark": onDark }]}>
+{/* One reveal: the ghost inks in, then the title arrives over it (src/motion). */}
+<header class:list={["chapter-head", { "on-dark": onDark }]} data-reveal-group>
   <p class="chapter-slate" aria-hidden="true">SC.{number}</p>
   <div class="chapter-title">
-    <span class="chapter-ghost" aria-hidden="true" lang={ghostLang}>{ghost}</span>
-    <h2 id={`${chapter}-title`}>{title}</h2>
+    <span class="chapter-ghost" aria-hidden="true" lang={ghostLang} data-reveal="ink">{ghost}</span>
+    <h2 id={`${chapter}-title`} data-reveal={displayReveal(own)}>{title}</h2>
   </div>
   {lede && <p class="chapter-lede">{lede}</p>}
 </header>

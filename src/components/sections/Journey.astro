@@ -16,7 +16,7 @@ const lede = content.data.about.sections[2]?.lede;
 <section id="journey" class="chapter chapter-journey" aria-labelledby="journey-title" tabindex="-1">
   <div class="wrap">
     <ChapterHead chapter="journey" title={content.chapters.journey} ghost={mirror.chapters.journey} ghostLang={mirror.lang} lede={lede} />
-    <ol class="journey-list">
+    <ol class="journey-list" data-scrub="rail">
       {content.experience.map((e) => (
         <li class="journey-stage">
           <p class="journey-year">{e.year}</p>

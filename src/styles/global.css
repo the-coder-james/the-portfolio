@@ -673,7 +673,8 @@ html.menu-open { overflow: hidden; }
 
 .chapter-message { background: var(--t-paper-2); }
 /* The method sentence in three faint rows, offset like a marquee caught
-   mid-run; the section clips them sideways. Phase 3 sets them drifting. */
+   mid-run; the section clips them sideways. Each row rests at --row-x and
+   drifts by --drift as the section passes (src/motion/ambient.ts). */
 .message-rows {
   position: absolute;
   inset: 0;
@@ -690,10 +691,11 @@ html.menu-open { overflow: hidden; }
   white-space: nowrap;
   /* Fainter than the ghost headings: these sit behind the conviction lines. */
   color: var(--t-ghost-faint);
+  transform: translateX(calc(var(--row-x) + var(--drift, 0%)));
 }
-.message-row[data-row="0"] { transform: translateX(-8%); }
-.message-row[data-row="1"] { transform: translateX(-34%); }
-.message-row[data-row="2"] { transform: translateX(-18%); }
+.message-row[data-row="0"] { --row-x: -8%; }
+.message-row[data-row="1"] { --row-x: -34%; }
+.message-row[data-row="2"] { --row-x: -18%; }
 .message-inner { position: relative; }
 .message-lines {
   display: grid;
@@ -1159,6 +1161,9 @@ html:not(.js) :is(.works-tools, .works-status) { display: none; }
   left: var(--rail-x);
   width: 1px;
   background: var(--c-rule);
+  /* Drawn down the stages as they are read (src/motion/ambient.ts). */
+  transform: scaleY(var(--rail-draw, 1));
+  transform-origin: top;
 }
 .journey-stage {
   display: grid;
@@ -1328,6 +1333,70 @@ html:not(.js) :is(.works-tools, .works-status) { display: none; }
 .page-404-title { font-size: clamp(1.5rem, 4vw, 2.25rem); }
 .page-404-body { max-width: 40ch; color: var(--t-ink-2); }
 .page-404-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+
+/* ---- Motion (src/motion) ------------------------------------------------ */
+
+/* Start states. An element marked data-reveal (or data-scrub) is hidden here
+   only until its primitive takes over, and only when the motion layer can
+   run: script on (.js), the module not given up on (.motion-off, set by the
+   inline timer in layout.astro), motion welcome, and not yet played
+   ([data-revealed]). Without script, with reduced motion, or if the module
+   never arrives, every rule below is void and the server's markup shows. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js:not(.motion-off) [data-reveal]:not([data-revealed]) { opacity: 0; }
+  html.js:not(.motion-off) [data-scrub="rail"] { --rail-draw: 0; }
+}
+
+/* Print and save-as-PDF show the page as served, whatever has not played
+   yet: the start states above (and a primitive's start values, inline) would
+   otherwise leave every reveal below the reader's scroll blank on paper.
+   Only rise (and a count that rises instead) moves by a transform; other
+   reveals keep theirs (a chapter ghost is placed by one). */
+@media print {
+  [data-reveal] { opacity: 1 !important; clip-path: none !important; filter: none !important; }
+  [data-reveal="rise"], [data-reveal="count"], [data-reveal="wipe"] img { transform: none !important; }
+  [data-reveal="draw"] * { visibility: visible !important; stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+  [data-scrub="rail"] { --rail-draw: 1 !important; }
+}
+
+/* A count's digits keep one width as they run, so the label beside them
+   does not shuffle. */
+.count-figure { font-variant-numeric: lining-nums tabular-nums; }
+
+/* The film's running time, a readout of the scroll position: PC only, and
+   decoration (aria-hidden). It runs up the left edge like the edge code on a
+   film's stock, inside the page's gutter (never under 20px), so it covers no
+   content at any width. Difference blending inverts it over the theatre
+   bands, so it reads on both; it never takes a click. */
+.timecode {
+  position: fixed;
+  left: 4px;
+  bottom: calc(var(--banner-h, 0px) + 24px);
+  z-index: 40;
+  display: flex;
+  gap: 10px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-paper);
+  mix-blend-mode: difference;
+  pointer-events: none;
+  user-select: none;
+}
+html:not(.js) .timecode,
+html.motion-off .timecode { display: none; }
+@media (max-width: 767px), print {
+  .timecode { display: none; }
+}
+
+/* Lenis (src/motion/smooth.ts) sets these classes on <html>; the rules are
+   the parts of its stylesheet the page needs. */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-stopped { overflow: clip; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
 
 /* ---- Motion preferences ------------------------------------------------- */
 

@@ -52,11 +52,17 @@ export async function settle(page: Page, { timeout = 30_000 } = {}) {
             a.effect &&
             a.effect.getComputedTiming().endTime !== Infinity,
         ).length;
+      // The motion layer (src/motion) animates with GSAP, which the Web
+      // Animations API cannot see: wait for it to start (html[data-motion],
+      // when script runs) and for every reveal playing to finish.
+      const html = document.documentElement;
+      const motion = !html.classList.contains("js") || html.hasAttribute("data-motion");
+      const revealing = document.querySelectorAll("[data-revealing]").length;
       const w = window as unknown as { __qaLastY?: number };
       const y = Math.round(window.scrollY);
       const still = w.__qaLastY === y;
       w.__qaLastY = y;
-      return running === 0 && still;
+      return running === 0 && motion && revealing === 0 && still;
     },
     null,
     { timeout, polling: 120 },

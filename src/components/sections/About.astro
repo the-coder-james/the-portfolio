@@ -2,7 +2,7 @@
 import ChapterHead from "@/components/sections/ChapterHead.astro"
 import signatureSvg from "@/images/signature.svg?raw"
 import type { Content } from "@/lib/content"
-import type { Lang } from "@/lib/i18n"
+import { displayReveal, type Lang } from "@/lib/i18n"
 
 /**
  * About: Profile, then Arsenal (the stacks and how he works). The same data as
@@ -17,7 +17,7 @@ interface Props {
 const { content, mirror } = Astro.props;
 const { about, user, skills, ui } = content.data;
 const [profile, arsenal] = about.sections;
-// The signature is inline so later phases can draw it stroke by stroke. Its
+// The signature is inline so it can be drawn stroke by stroke (src/motion). Its
 // accessible name comes from the page's language.
 const signature = signatureSvg.replace(/aria-label="[^"]*"/, `aria-label="${ui.about.signatureAlt}"`);
 const groups = Object.entries(user.extraSkills);
@@ -29,27 +29,27 @@ const groups = Object.entries(user.extraSkills);
 
     <section class="about-sub" aria-labelledby="about-profile-title">
       <p class="about-sub-no" aria-hidden="true">01</p>
-      <h3 id="about-profile-title" class="about-sub-title">{profile.label}</h3>
+      <h3 id="about-profile-title" class="about-sub-title" data-reveal={displayReveal(content.lang)}>{profile.label}</h3>
       <p class="about-sub-lede">{profile.lede}</p>
       <div class="about-profile">
         <div class="about-bio">
           {about.bio.map((p) => <p>{p}</p>)}
         </div>
-        <dl class="about-stats">
+        <dl class="about-stats" data-reveal-group>
           {about.stats.map((s) => (
             <div class="about-stat">
               <dt>{s.label}</dt>
-              <dd>{s.value}</dd>
+              <dd data-reveal="count">{s.value}</dd>
             </div>
           ))}
         </dl>
       </div>
-      <div class="signature" set:html={signature} />
+      <div class="signature" data-reveal="draw" set:html={signature} />
     </section>
 
     <section class="about-sub" aria-labelledby="about-arsenal-title">
       <p class="about-sub-no" aria-hidden="true">02</p>
-      <h3 id="about-arsenal-title" class="about-sub-title">{arsenal.label}</h3>
+      <h3 id="about-arsenal-title" class="about-sub-title" data-reveal={displayReveal(content.lang)}>{arsenal.label}</h3>
       <p class="about-sub-lede">{arsenal.lede}</p>
       <ul class="stack-list">
         {user.techstack.map((s) => (

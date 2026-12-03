@@ -5,7 +5,7 @@ import { WorksIndex, type WorkItem } from "@/components/works/WorksIndex"
 import { QUALITY, pictureWidths, imageSet, projectImage } from "@/lib/images"
 import type { Content, Project } from "@/lib/content"
 import { isCodeLink } from "@/lib/works"
-import type { Lang } from "@/lib/i18n"
+import { displayReveal, type Lang } from "@/lib/i18n"
 
 /**
  * Works, the main act: the eight featured works as editorial rows in the dark
@@ -60,8 +60,8 @@ const strings = {
       <h3 class="works-subhead">{t.featured}</h3>
       <ol class="featured-list">
         {content.featured.map((p, i) => (
-          <li class="featured-item">
-            <figure class="featured-shot">
+          <li class="featured-item" data-reveal-group>
+            <figure class="featured-shot" data-reveal="wipe">
               <Picture
                 src={featuredImages[i]}
                 alt={alt(p)}
@@ -75,7 +75,7 @@ const strings = {
             </figure>
             <div class="featured-text">
               <p class="featured-index" aria-hidden="true">{String(i + 1).padStart(2, "0")} / {String(content.featured.length).padStart(2, "0")}</p>
-              <h4 class="featured-title">{p.title}</h4>
+              <h4 class="featured-title" data-reveal={displayReveal(content.lang)}>{p.title}</h4>
               <p class="work-meta">
                 {meta(p).map((m) => <span>{m}</span>)}
               </p>

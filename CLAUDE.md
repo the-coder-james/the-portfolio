@@ -14,7 +14,7 @@ npm run og        # Regenerate public/og-image.png; needs `npm run preview`
 npm test               # Everything below, in order
 npm run check:types    # astro check, fails on warnings
 npm run test:static    # Vitest: palette contrast, source invariants, JA overlay shape, image set
-npm run test:unit      # Vitest: ConsentStore, the content layer, the Works filters
+npm run test:unit      # Vitest: ConsentStore, the content layer, the Works filters, the motion helpers
 npm run test:dist      # Builds dist/ and dist-e2e/, then checks both builds
 npm run test:e2e       # Builds dist-e2e/ (test GTM ID), then Playwright on :4410
 npm run check:contrast # Contrast report for src/styles/global.css
@@ -45,7 +45,8 @@ The site is being rebuilt in phases, one commit per phase, on stacked
 - Phase 2 (done): the static build -- images through astro:assets, the hero
   frame, the Works featured rows and filterable index, Method's comp sheet,
   the Message rows, the Journey rail.
-- Phase 3: the motion system (GSAP + ScrollTrigger + SplitText, Lenis on PC).
+- Phase 3 (done): the motion system -- GSAP + ScrollTrigger, Lenis on PC, the
+  five primitives, the scrubs, the timecode (no SplitText; see Motion).
 - Phase 4: the cinematic scenes (opening, hero dolly, Works reel, Method's
   comp-to-code, Journey strip).
 - Phase 5: separate SP variants for Hero, Works and Method; the SP bottom bar.
@@ -241,9 +242,78 @@ depth at 1. If you restructure the page, check `dist/index.html` and
 - **Never use `client:visible`.** Islands must be hydrated before the reader
   reaches them. Use `client:idle` below the fold, `client:load` for the header.
   (`client:media` is fine: Phase 5 uses it for the PC/SP variants.)
-- Anything server-rendered at a motion start value (opacity 0 and the like)
-  must carry `data-reveal`: the `<noscript>` style in `layout.astro` pins
-  `[data-reveal]` visible, and reduced motion must too.
+- Anything shown at a motion start value is marked `data-reveal` (or
+  `data-scrub`) and gets its start state from the scoped rules in the Motion
+  block of `global.css` -- never from a plain rule (see Motion).
+
+### Motion: `src/motion/`
+
+GSAP + ScrollTrigger, and Lenis on PC, started once per page by the
+`<script>` in `layout.astro` (`startMotion()` in `src/motion/index.ts`). Not an
+island: it reads the server's markup and adds no nesting.
+
+- **Reveals** play once, on arrival. Mark an element
+  `data-reveal="rise|ink|wipe|draw|count"` (`primitives.ts`); a
+  `data-reveal-group` plays its reveals as one timeline, 0.08s apart, in
+  document order. Display type takes `displayReveal(lang)` (`src/lib/i18n.ts`):
+  Latin rises out of a mask, Japanese inks in. `rise` masks with the element's
+  own clip-path, held still at the element's final box plus `RISE_BLEED`
+  (0.3em, for ascenders and descenders) while it climbs its whole height: a
+  multi-line heading is never painted over what lies below it. Keep the bleed
+  in em, never a share of the box (a share grows with the line count).
+  SplitText is not used, because its line split re-breaks Japanese (kinsoku,
+  `auto-phrase`); a line that should rise on its own is its own element.
+  `draw` keeps each stroke `visibility: hidden` until its turn (a round cap
+  paints a zero-length dash). A `count` with no number in it ("∞") rises.
+  A reveal in the first screen plays at once; the rest at 88% of the screen,
+  clamped to the scroll range so one near the foot still plays. When it ends
+  every inline style is cleared and it carries `data-revealed`: the finished
+  page is exactly the server's markup. `data-revealing` marks one playing
+  (`settle()` in the e2e helpers waits on it, and on `html[data-motion]`).
+- `count` keeps assistive technology right: while it runs the digits are
+  `aria-hidden` and the real figure is beside them in `.sr-only`. A year never
+  counts (the hero's "since" KPI rises).
+- **Scrubs** follow the scroll and reverse with it: `data-scrub="drift"` (the
+  Message rows, via `--drift`) and `data-scrub="rail"` (the Journey rail, via
+  `--rail-draw`).
+- **Start states** live only in the Motion block of `global.css`, under
+  `@media (prefers-reduced-motion: no-preference)` and
+  `html.js:not(.motion-off)`, and stop applying at `[data-revealed]`. So no
+  script, reduced motion, and a module that never arrives (the inline timer in
+  `layout.astro` sets `.motion-off` when `html` has no `data-motion` after 3s)
+  all show the page as served. The inline script also sets `.motion-off` at
+  once when the module script fails to load (an `error` event: blocked,
+  offline, 404, refused by a policy). The 3s timer is kept for a chunk that is
+  only slow: on a slow link the ~48 KB gzipped chunk queues behind the HTML,
+  CSS and fonts for over a second, and a shorter timer would take the motion
+  from exactly those readers, while a failed chunk no longer waits at all
+  (MO-06, MO-06b). `html[data-motion]` is `on`, `reduced` or
+  `late` (the module came after `.motion-off`; it then binds nothing).
+  Reduced motion switched on mid-visit reverts everything (`gsap.matchMedia`).
+  Print (and save as PDF) shows every reveal as served and hides the timecode
+  (`@media print` in the Motion block, MO-15).
+- **Lenis** (`smooth.ts`): only at `SMOOTH_QUERY` (PC width, fine pointer,
+  motion welcome), imported on demand, so a phone never downloads it. Its
+  `anchors` option stays off: header links, the skip link and hash changes are
+  the browser's own jumps (history entry, focus start point). A key, a focus
+  change, an in-page link or a hash change ends Lenis's glide first, or the
+  glide drags the page back (`tests/e2e/motion.spec.ts` MO-10/11).
+- **Focus landing** (`focus.ts`, with or without Lenis or motion): after a Tab
+  moves focus and the browser's scroll has come to rest, a control still
+  outside its scroll margins is scrolled inside them. With CSS smooth
+  scrolling, Chrome's caret reveal for a text field cancels the smooth focus
+  scroll after a frame, leaving a field just below the fold there (and Chrome
+  leaves a tall textarea partly out of view even when it scrolls at once).
+  Tab only: clicks and scripted focus place the page themselves (MO-16).
+- **Refresh**: a change in the page's height re-measures the triggers with
+  `ScrollTrigger.refresh(true)` only. A plain `refresh()` scrolls to the top
+  and back to measure, which cancels a smooth scroll in progress (a phone nav
+  link stopped thousands of pixels short when a font slice landed mid-way).
+- The timecode (`.timecode`, PC only, `aria-hidden`) is a readout of the scroll
+  (12 s of "film" per screen), not motion: it runs under reduced motion too.
+- Tempo: at most one moving thing per screen besides the timecode; no bounce,
+  no elastic. Pinned, scrubbed scenes are Phase 4.
+- Weight: GSAP + ScrollTrigger is ~48 KB gzipped, Lenis ~6 KB (PC only).
 
 ### Theming: Quiet Cinema, one light theme
 

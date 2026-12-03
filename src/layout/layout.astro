@@ -49,14 +49,37 @@ const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorant
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {/* Marks that script runs, before first paint, so CSS can keep things
-        that need script (the phone menu's closed state) from hiding content
-        when it does not. is:inline keeps Astro from bundling and deferring it. */}
-    <script is:inline>document.documentElement.classList.add('js');</script>
+        that need script (the phone menu's closed state, the reveals' start
+        states) from hiding content when it does not. is:inline keeps Astro
+        from bundling and deferring it.
+        The rest is the motion layer's safety net: the reveals' start states
+        hide content until src/motion takes over, so if that module has not
+        started (set data-motion), .motion-off voids every start state and the
+        page shows as served. A chunk that fails -- blocked, offline, a 404,
+        refused by a policy -- fires an error, and gives up at once. One that
+        is only slow gets 3s from here: on a slow link the ~48 KB gzipped
+        motion chunk queues behind the HTML, CSS and fonts for more than a
+        second, so a shorter wait would take the motion from exactly the
+        readers whose chunk is merely late, while a failed one no longer
+        waits at all. The only page held back the full 3s is one whose chunk
+        neither arrives nor fails. */}
+    <script is:inline>
+      (function (d) {
+        d.classList.add('js');
+        var off = function () { if (!d.hasAttribute('data-motion')) d.classList.add('motion-off'); };
+        addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t.tagName === 'SCRIPT' && t.type === 'module') off();
+        }, true);
+        setTimeout(off, 3000);
+      })(document.documentElement);
+    </script>
     {preloads.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
     <BaseHead lang={lang} title={title} noindex={noindex} />
-    {/* Reveals ship at their start values for the motion that plays them; with
-        no script nothing would ever play them, so pin them visible. is:inline
-        keeps Astro from hoisting the style out of <noscript>. */}
+    {/* Reveals' start states are scoped to html.js and so never apply without
+        script; this pins them visible all the same, should a start value
+        ever be written outside that scope. is:inline keeps Astro from
+        hoisting the style out of <noscript>. */}
     <noscript>
       <style is:inline>
         [data-reveal] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; }
@@ -67,5 +90,9 @@ const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorant
     <a href="#main" class="skip-link">{ui.skipLink}</a>
     <slot />
     <CookieBanner client:idle strings={ui.cookie} />
+    <script>
+      import { startMotion } from '@/motion';
+      startMotion();
+    </script>
   </body>
 </html>
