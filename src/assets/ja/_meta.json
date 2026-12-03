@@ -1,0 +1,735 @@
+{
+  "locale": "ja-JP",
+  "sourceLocale": "en",
+  "status": "draft",
+  "translatedBy": "Claude Sonnet (translation agent)",
+  "translatedAt": "2026-12-03",
+  "proofread": false,
+  "proofreadBy": null,
+  "proofreadAt": null,
+  "conventions": {
+    "register": "Body: です・ます調. Headlines, labels, chips: 体言止め / short nominal forms. UI buttons: concise verb or noun phrase.",
+    "firstPerson": "私 (usually dropped)",
+    "spacing": "No space between Japanese and Latin/digits. Space kept only inside Japanese titles between name parts (e.g. 地崎道路 採用サイト) and the placeholder 山田 太郎.",
+    "longVowel": "Long-vowel ー kept (サーバー, ユーザー, ブラウザー if used); 'ACアダプター', 'メニュー'.",
+    "punctuation": "Full-width 、。「」（）・; half-width alphanumerics; no exclamation marks; em dashes restructured; ellipsis …"
+  },
+  "glossary": [
+    {
+      "en": "e-commerce",
+      "ja": "EC / ECサイト",
+      "note": ""
+    },
+    {
+      "en": "landing page",
+      "ja": "LP",
+      "note": "ランディングページ spelled out only if needed"
+    },
+    {
+      "en": "corporate site",
+      "ja": "コーポレートサイト",
+      "note": ""
+    },
+    {
+      "en": "full stack",
+      "ja": "フルスタック",
+      "note": ""
+    },
+    {
+      "en": "front-end",
+      "ja": "フロントエンド",
+      "note": ""
+    },
+    {
+      "en": "design comp",
+      "ja": "デザインカンプ (カンプ in short titles)",
+      "note": ""
+    },
+    {
+      "en": "component",
+      "ja": "コンポーネント",
+      "note": ""
+    },
+    {
+      "en": "breakpoint",
+      "ja": "ブレイクポイント",
+      "note": ""
+    },
+    {
+      "en": "accessibility",
+      "ja": "アクセシビリティ",
+      "note": ""
+    },
+    {
+      "en": "performance / speed",
+      "ja": "表示速度 (for page speed)",
+      "note": ""
+    },
+    {
+      "en": "handover",
+      "ja": "納品・引き継ぎ",
+      "note": ""
+    },
+    {
+      "en": "Lead Developer",
+      "ja": "リードエンジニア",
+      "note": "Developer -> エンジニア throughout"
+    },
+    {
+      "en": "freelance",
+      "ja": "フリーランス",
+      "note": ""
+    },
+    {
+      "en": "Read / Structure / Build / Verify",
+      "ja": "読み解く / 設計する / 組み上げる / 確かめる",
+      "note": ""
+    },
+    {
+      "en": "James",
+      "ja": "ジェームズ",
+      "note": ""
+    },
+    {
+      "en": "Eccube",
+      "ja": "EC-CUBE",
+      "note": "Also WordPress, Astro, React Native, GitHub"
+    },
+    {
+      "en": "James (Me)",
+      "ja": "個人制作",
+      "note": ""
+    },
+    {
+      "en": "Via",
+      "ja": "経由",
+      "note": ""
+    },
+    {
+      "en": "Arsenal",
+      "ja": "技術と道具",
+      "note": ""
+    }
+  ],
+  "files": {
+    "contact.json": {
+      "status": "draft",
+      "translatedKeys": 2
+    },
+    "data.json": {
+      "status": "draft",
+      "translatedKeys": 111
+    },
+    "experience.json": {
+      "status": "draft",
+      "translatedKeys": 23
+    },
+    "method.json": {
+      "status": "draft",
+      "translatedKeys": 19
+    },
+    "projectlist.json": {
+      "status": "draft",
+      "translatedKeys": 65
+    },
+    "projectprovider.json": {
+      "status": "draft",
+      "translatedKeys": 1
+    },
+    "roles.json": {
+      "status": "draft",
+      "translatedKeys": 3
+    },
+    "taglist.json": {
+      "status": "draft",
+      "translatedKeys": 4
+    },
+    "techs.json": {
+      "status": "draft",
+      "translatedKeys": 2
+    }
+  },
+  "reviewNotes": [
+    {
+      "file": "data.json",
+      "path": "hero.catch",
+      "en": "Your design, built to the pixel.",
+      "ja": "デザインを、ピクセル単位で形に。",
+      "issue": "Key catch copy; 'your' dropped deliberately. Check it reads as confident but not stiff; alternative: デザインどおりを、ピクセルまで。 Alternative from the design plan: 「設計図を、そのままの精度で。」 (no katakana, so it sets well vertically in mincho). Choose one when proofreading."
+    },
+    {
+      "file": "data.json",
+      "path": "message.lines",
+      "en": "A design is a promise made to a client. My job is to keep it — down to the parts no one sees.",
+      "ja": "デザインは、依頼主への約束。/その約束を守るのが私の仕事です。/誰の目にも触れない部分まで。",
+      "issue": "Restructured, em dash removed; 'client' rendered 依頼主 (not クライアント) to keep lines short. Each line <=16 chars. Check phrasing and whether です。 in line 2 sits well beside the nominal line 1."
+    },
+    {
+      "file": "data.json",
+      "path": "message.marquee",
+      "en": "Read the comp. Structure it. Build it. Verify it. Ship it exactly as designed.",
+      "ja": "読み解く。設計する。組み上げる。確かめる。デザインどおりに納める。",
+      "issue": "Mirrors the four method labels; 'Ship' rendered as 納める (deliver). Confirm."
+    },
+    {
+      "file": "method.json",
+      "path": "headline",
+      "en": "A method, not a mood.",
+      "ja": "感覚ではなく、手順で。",
+      "issue": "Idiom rephrased: 'mood' -> 感覚. Native check for contrast strength and whether 手順 vs 方法 fits."
+    },
+    {
+      "file": "method.json",
+      "path": "steps[].title",
+      "en": "Read the comp / Structure it / Build it faithfully / Verify and ship",
+      "ja": "カンプを読み解く / 構造を設計する / 忠実に組み上げる / 確かめて納品する",
+      "issue": "'Structure' is 設計する (design); label and title overlap by design, but check they do not feel redundant. 'comp' shortened to カンプ in titles, デザインカンプ in body."
+    },
+    {
+      "file": "method.json",
+      "path": "steps[3].checks[0]",
+      "en": "1440 · 768 · 390",
+      "ja": "1440 · 768 · 390",
+      "issue": "Left unchanged (breakpoint widths). Included only because string arrays replace wholesale."
+    },
+    {
+      "file": "data.json",
+      "path": "seo.title",
+      "en": "James — Full Stack Developer",
+      "ja": "ジェームズ｜Webエンジニア（WordPress・EC・LP制作）",
+      "issue": "33 characters by code-point count (Latin counted as 1; roughly 28 by display width), so check against the 32 limit; mixes エンジニア with English 'Developer'. Check against SEO convention, and whether the name should be Latin 'James' for brand recall."
+    },
+    {
+      "file": "data.json",
+      "path": "seo.description",
+      "en": "(EN: full stack developer building e-commerce platforms...)",
+      "ja": "WordPress・EC-CUBE・Welcartによる…を承ります。…",
+      "issue": "Localised, not literal: names the CMS/EC platforms he works on for Japanese search. Check the 日本企業の案件を数多く claim (数多く may over-claim; 40 projects listed)."
+    },
+    {
+      "file": "data.json",
+      "path": "seo.siteName",
+      "en": "James the Dev",
+      "ja": "ジェームズ｜Web制作ポートフォリオ",
+      "issue": "Invented Japanese site name; confirm brand preference (keep 'James the Dev'?)."
+    },
+    {
+      "file": "data.json",
+      "path": "seo.keywords",
+      "en": "(EN keywords)",
+      "ja": "ホームページ制作 etc. (10 items)",
+      "issue": "Search terms chosen from instructions; verify they match what he actually offers (e.g. コーディング代行 implies outsourced coding work)."
+    },
+    {
+      "file": "data.json",
+      "path": "nav[1].label",
+      "en": "About",
+      "ja": "私について",
+      "issue": "Alternatives: プロフィール (but that duplicates about.sections[0].label)."
+    },
+    {
+      "file": "data.json",
+      "path": "about.headline / headlineAccent",
+      "en": "The Human Behind / the Code",
+      "ja": "画面の向こうの / つくり手",
+      "issue": "Pun-free rewrite; the two fragments must render adjacent. Check the split (headline + accent) works typographically; つくり手 may be better as 作り手."
+    },
+    {
+      "file": "data.json",
+      "path": "about.bio[0]",
+      "en": "I build for the web end to end — from small business sites to full-scale e-commerce platforms and high-performing landing pages.",
+      "ja": "Webサイトの実装を、設計から公開まで一貫して担当します。…",
+      "issue": "'End to end' scoped to 実装(implementation) since his core strength is faithful execution; 'high-performing' LPs toned to 成果を狙うLP. Confirm claim scope is accurate."
+    },
+    {
+      "file": "data.json",
+      "path": "about.stats[1].label",
+      "en": "Cups of Coffee",
+      "ja": "飲んだコーヒーの杯数",
+      "issue": "Playful label (value ∞); check it fits the quiet B2B tone, or drop in JA."
+    },
+    {
+      "file": "data.json",
+      "path": "skills.headline / headlineAccent",
+      "en": "My Tech / Arsenal",
+      "ja": "使っている / 技術",
+      "issue": "'Arsenal' (military metaphor) dropped; but about.sections[1].label is 技術と道具 so check the repetition."
+    },
+    {
+      "file": "data.json",
+      "path": "skills.mindset[3].title",
+      "en": "Always Learning",
+      "ja": "学び続ける姿勢",
+      "issue": "Check; EN is 'Always Learning' with 'every single day' (toned to 毎日触れています)."
+    },
+    {
+      "file": "data.json",
+      "path": "flow.projects.label",
+      "en": "Interested? Contact Me",
+      "ja": "お問い合わせはこちら",
+      "issue": "Rhetorical question dropped; button-like noun phrase."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.more",
+      "en": "more",
+      "ja": "ほか",
+      "issue": "Context unknown (probably '+N more' chips). Word order may need code check (e.g. '+3 ほか')."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.filters.provider / meta.via",
+      "en": "Via",
+      "ja": "経由",
+      "issue": "Means which company the project came through (Upward Next vs personal); 経由 may be too terse; alternative 案件元."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.filters.tags",
+      "en": "Platform",
+      "ja": "プラットフォーム",
+      "issue": "Tag list is WordPress/EC-CUBE/Astro etc., i.e. CMS/framework; 'プラットフォーム' vs 'CMS・フレームワーク' - check."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.namePlaceholder",
+      "en": "Your name",
+      "ja": "山田 太郎",
+      "issue": "Culturally localised placeholder (space between surname/given kept; the no-space policy applies to Latin only)."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.status",
+      "en": "Open to opportunities",
+      "ja": "お仕事のご相談を受付中",
+      "issue": "Check; implies freelance/client work, while EN could also mean job offers."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.contact.location",
+      "en": "Manila, Philippines",
+      "ja": "フィリピン・マニラ",
+      "issue": "Confirm the owner wants to show this on JA page, as Japanese clients may value time-zone info (e.g. 日本時間対応)."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.cookie.text",
+      "en": "(analytics consent text)",
+      "ja": "このサイトでは、…解析用Cookieを使用します。…",
+      "issue": "Legal-adjacent wording; have it checked against the Japanese privacy-notice conventions (個人情報保護法/外部送信規律 may require specifics such as the named recipient, Google)."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.footer.rights",
+      "en": "All rights reserved",
+      "ja": "無断転載禁止",
+      "issue": "Conventional alternative is to leave 'All rights reserved' in English."
+    },
+    {
+      "file": "data.json",
+      "path": "user.roles[3]",
+      "en": "Problem Solver",
+      "ja": "課題解決に強いエンジニア",
+      "issue": "Expanded to a phrase to avoid a hype-like noun; check."
+    },
+    {
+      "file": "data.json",
+      "path": "hero.eyebrow",
+      "en": "Web developer — since 2015",
+      "ja": "Webエンジニア（2015年〜）",
+      "issue": "Em dash restructured. Uses エンジニア for 'developer' consistently; confirm preferred role noun (開発者/エンジニア/制作者)."
+    },
+    {
+      "file": "data.json",
+      "path": "hero.kpis[1..2].label",
+      "en": "first line of code / years professional",
+      "ja": "コードを書き始めた年 / 実務経験（年）",
+      "issue": "Labels sit under a numeric value (2015 / 7?); check grammar attaches to a bare number."
+    },
+    {
+      "file": "experience.json",
+      "path": "[1].description",
+      "en": "Dove into the LAMP stack and build tools.",
+      "ja": "LAMPスタックとビルドツールを学びました。",
+      "issue": "EN 'build tools' is ambiguous (possibly 'built tools'); EN source may have a typo ('build' vs 'built')."
+    },
+    {
+      "file": "experience.json",
+      "path": "[3].company",
+      "en": "Lead Developer",
+      "ja": "リードエンジニア",
+      "issue": "EN source puts a job title in the company field; kept as a title. Choice リードエンジニア applied consistently (also roles.json)."
+    },
+    {
+      "file": "experience.json",
+      "path": "[5].tags",
+      "en": "Full-Time",
+      "ja": "正社員",
+      "issue": "Could be 常勤; 正社員 is the common job-seeking term. Confirm intent."
+    },
+    {
+      "file": "experience.json",
+      "path": "[5].description",
+      "en": "Excited about new challenges...",
+      "ja": "制作と学びを続けています。…前向きです。",
+      "issue": "Enthusiasm toned down per quiet voice; extended text 'Always exploring what's next' compressed."
+    },
+    {
+      "file": "experience.json",
+      "path": "[0].title / [1].title",
+      "en": "The Spark / Going Deeper",
+      "ja": "きっかけ / より深く",
+      "issue": "Metaphor 'Spark' flattened to きっかけ."
+    },
+    {
+      "file": "roles.json",
+      "path": "3",
+      "en": "E-commerce module developer",
+      "ja": "ECモジュール開発",
+      "issue": "Check; maybe ECモジュール開発担当."
+    },
+    {
+      "file": "techs.json",
+      "path": "2",
+      "en": "React Core",
+      "ja": "(unchanged)",
+      "issue": "Meaning unclear in EN ('React Core'?); left as is."
+    },
+    {
+      "file": "techs.json",
+      "path": "4",
+      "en": "RNS (React Native Supabase)",
+      "ja": "RNS（React Native・Supabase）",
+      "issue": "'RNS' is a private abbreviation; consider dropping it."
+    },
+    {
+      "file": "projectprovider.json",
+      "path": "2",
+      "en": "James (Me)",
+      "ja": "個人制作",
+      "issue": "Rendered as his own personal projects per instructions."
+    },
+    {
+      "file": "contact.json",
+      "path": "[1].name",
+      "en": "Mail",
+      "ja": "メール",
+      "issue": "Fine; check."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[0].title",
+      "en": "AizenStudio",
+      "ja": "(kept English)",
+      "issue": "Latin brand; kept."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[2].title",
+      "en": "Restandard",
+      "ja": "(kept English)",
+      "issue": "Japanese name not in source (probably リスタンダード); not invented."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[15].title",
+      "en": "Flypeak",
+      "ja": "(kept English)",
+      "issue": "Description gives フライピーク; unclear which form the brand uses in Japan. Kept Latin."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[16].title",
+      "en": "Kitamura Economic Security",
+      "ja": "(kept English)",
+      "issue": "Japanese name not in source; not invented."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[22].title",
+      "en": "DSKCorp",
+      "ja": "(kept English)",
+      "issue": "Latin brand; title 'DSKCorp' vs description 'DSK Corporation' inconsistent in EN."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[25].title",
+      "en": "Executive Partner Assistant (EPA)",
+      "ja": "(kept English)",
+      "issue": "Latin brand. EN description has typo 'Exective' and stray space inside quotes."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[26].title",
+      "en": "Nagoya Unagi",
+      "ja": "(kept English)",
+      "issue": "Shop/brand name not in source; confirm real name."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[27].title",
+      "en": "CERVIS",
+      "ja": "(kept English)",
+      "issue": "Latin brand; EN description opens 'The company as...' (fragment, no name)."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[29].title",
+      "en": "Rental Nomad",
+      "ja": "(kept English)",
+      "issue": "Official name probably Nomad（ノマド）; kept English title."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[30].title",
+      "en": "Franchise Search",
+      "ja": "(kept English)",
+      "issue": "Japanese site name not in source."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[31].title",
+      "en": "CYCOO Japan",
+      "ja": "(kept English)",
+      "issue": "Latin brand."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[33].title",
+      "en": "SANKO Med",
+      "ja": "(kept English)",
+      "issue": "Japanese company name (probably 三光/サンコー?) not in source; description uses Latin 'Sanko Manufacturing Co., Ltd.'. Also EN description starts lowercase."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[35].title",
+      "en": "Moegi No Sato",
+      "ja": "(kept English)",
+      "issue": "Japanese name not in source (possibly 萌木の里?) - do not guess; confirm. Description in JA omits the name."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[36].title",
+      "en": "the-portfolio",
+      "ja": "(kept English)",
+      "issue": "Personal repo name, kept."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[37].title",
+      "en": "the-gym-app",
+      "ja": "(kept English)",
+      "issue": "App name, kept."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[38].title",
+      "en": "the-usage-monitor",
+      "ja": "(kept English)",
+      "issue": "App name, kept."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[39].title",
+      "en": "Site Monitoring System Sauron",
+      "ja": "(kept English)",
+      "issue": "Project name, kept."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[1].title",
+      "en": "Personel System - School",
+      "ja": "人事制度の学校",
+      "issue": "EN source typo 'Personel'; JA name from description."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[4].title",
+      "en": "Asuoneryukyu",
+      "ja": "アスワン琉球",
+      "issue": "Dropped 株式会社. Note: description says Asuone, EN title 'Asuoneryukyu' (reading アスワン mismatch with 'Asuone' - confirm)."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[4].description",
+      "en": "asbesto…",
+      "ja": "(asbestos removal -> アスベスト除去)",
+      "issue": "Source text used 'asbestos'; check EN for spelling variants elsewhere."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[5].title",
+      "en": "Daisho Unyu",
+      "ja": "大昌運輸",
+      "issue": "Dropped 株式会社. EN description mentions 'Group'; omitted."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[7].title",
+      "en": "Tottori Ginger",
+      "ja": "悠二農園",
+      "issue": "Title changed from product-theme to the farm name (the site brand). Confirm the shop name."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[7].description",
+      "en": "(EN: 'The オンライン shop')",
+      "ja": "…オンラインショップ…",
+      "issue": "EN source mixes Japanese in English sentence."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[8].title",
+      "en": "LEDtechno",
+      "ja": "LEDテクノ",
+      "issue": "Dropped 株式会社 (description gives LEDテクノ株式会社)."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[9].title",
+      "en": "Glory Compass",
+      "ja": "グローリーコンパスオンライン",
+      "issue": "Service name used; EN description has typo 'Ltd..'."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[10].title",
+      "en": "Ohashi Takako",
+      "ja": "TAKAKO OHASHI",
+      "issue": "Brand is Latin in the description; person name 大橋タカコ also available. Choose."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[11].title",
+      "en": "Toolbox",
+      "ja": "ツールボックス",
+      "issue": "Dropped 株式会社."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[12].title",
+      "en": "Chugokuts",
+      "ja": "中国通信資材",
+      "issue": "Dropped 株式会社."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[13].title",
+      "en": "Sakusys",
+      "ja": "SAKUSys",
+      "issue": "Official casing. Description's '「伝える、つなぐ、創る」' is a back-translation of 'Communicate, Connect, Create'; check the real Japanese slogan on the client site."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[13].description",
+      "en": "total coordinate production",
+      "ja": "(rendered generically)",
+      "issue": "EN phrase is garbled; JA lists services instead."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[14].title",
+      "en": "Sato Insatsu",
+      "ja": "サトー印刷",
+      "issue": "Dropped 株式会社."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[17].title",
+      "en": "Kimono Rental Azuma",
+      "ja": "きものエブリデイ",
+      "issue": "Chose the retail brand in the description; EN title ('Azuma') may be the company; Japanese company name not available."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[19].title",
+      "en": "Granfamilo Kamatori",
+      "ja": "グランファミーロ もねの里",
+      "issue": "Changed to project name. EN 'Kamatori Jyutaku' romanisation is non-standard (かまとり住宅 used as given)."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[21].title",
+      "en": "Nishifunabashi",
+      "ja": "西船南口整体院",
+      "issue": "Used the first of two clinic names (西船橋カイロプラクティック is the second)."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[23].title",
+      "en": "Chizaki Road Recruit",
+      "ja": "地崎道路 採用サイト",
+      "issue": "Dropped 株式会社; '採用サイト' added to keep the recruiting meaning."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[24].title",
+      "en": "Nagamine Arch",
+      "ja": "永峰大吾建築設計事務所",
+      "issue": "From description; check the 'licensed' (建築士事務所) wording."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[28].title",
+      "en": "Yokohama Taniya",
+      "ja": "横浜たにや ぎょらん工房",
+      "issue": "Full name used; 'komochi kombu' rendered 子持ち昆布."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[32].title",
+      "en": "NTech Group",
+      "ja": "N-tech",
+      "issue": "Dropped 株式会社, dropped 'Group'. EN description has stray markdown '**' and unspaced '施工' mixing; source error."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[34].title",
+      "en": "Next Level Holdings Gigwork",
+      "ja": "ネクストレベルホールディングス ギグワーク",
+      "issue": "Descriptive title built from description; confirm."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[36].description",
+      "en": "This portfolio that I have created and vibe-coded. Not purely though.",
+      "ja": "私が制作した、このポートフォリオサイトです。AIの支援も取り入れて作りましたが、すべてを任せたわけではありません。",
+      "issue": "Informal EN; 'vibe-coded' turned into neutral AI-assisted. Owner may prefer to omit this admission for B2B readers."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[37].siteurl-reason",
+      "en": "...planning to release this officialy...",
+      "ja": "正式リリースを予定していて…",
+      "issue": "EN typo 'officialy'."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[38].description",
+      "en": "Liquid Glass styling (macOS 26)",
+      "ja": "…Liquid Glassのデザインを採用…",
+      "issue": "Check tone: this is a non-client personal tool; Claude mentioned by name."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[39].siteurl-reason",
+      "en": "The site is not accessible as this is a company proprietary app.",
+      "ja": "社内専用（会社所有）のアプリケーションのため、公開していません。",
+      "issue": "EN 'The site is not accessible' reworded. Fine."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "all",
+      "en": "(descriptions)",
+      "ja": "(80-210 chars)",
+      "issue": "Several descriptions run above 160 chars (e.g. [10],[16],[22],[25],[37]); trim if layout needs shorter."
+    },
+    {
+      "file": "taglist.json",
+      "path": "2,4,6",
+      "en": "Eccube / AstroJs / React native",
+      "ja": "EC-CUBE / Astro / React Native",
+      "issue": "Official casing as instructed."
+    }
+  ]
+}

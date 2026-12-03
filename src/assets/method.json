@@ -1,0 +1,40 @@
+{
+  "eyebrow": "How I work",
+  "headline": "A method, not a mood.",
+  "lede": "Every project runs through the same four steps. It is how a comp becomes a site without drifting from it.",
+  "wireframeProject": "Sakusys",
+  "steps": [
+    {
+      "id": "read",
+      "number": "01",
+      "label": "Read",
+      "title": "Read the comp",
+      "body": "Spacing, type scale, breakpoints and motion intent are measured from the design, not guessed. Questions go back to the designer before the first line of code.",
+      "checks": ["Spacing & grid", "Type scale", "Motion intent", "Breakpoints"]
+    },
+    {
+      "id": "structure",
+      "number": "02",
+      "label": "Structure",
+      "title": "Structure it",
+      "body": "The page becomes components and the content becomes data. CMS fields are planned so the client can edit freely without breaking the layout.",
+      "checks": ["Components", "Data & CMS fields", "Templates"]
+    },
+    {
+      "id": "build",
+      "number": "03",
+      "label": "Build",
+      "title": "Build it faithfully",
+      "body": "Pixel for pixel and motion for motion. Then the parts no one sees: semantic markup, performance and code the next developer can maintain.",
+      "checks": ["Markup", "Styles", "Motion", "Integrations"]
+    },
+    {
+      "id": "verify",
+      "number": "04",
+      "label": "Verify",
+      "title": "Verify and ship",
+      "body": "Checked side by side with the comp at every breakpoint, on real devices, for speed and accessibility. Then shipped and handed over clean.",
+      "checks": ["1440 · 768 · 390", "Speed", "Accessibility", "Handover"]
+    }
+  ]
+}
