@@ -933,6 +933,13 @@
       "en": "From comp to code",
       "ja": "カンプから実装へ",
       "issue": "Added in phase 4 by the main agent, after the translation pass: the storyboard's title, the page's claim in four words. Check."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.done",
+      "en": "Done",
+      "ja": "完了",
+      "issue": "Added in phase 5 by the main agent, after the translation pass: on a phone a filter box opens as a sheet from the bottom of the screen; this button closes it. Check."
     }
   ]
 }

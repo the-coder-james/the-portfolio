@@ -207,6 +207,7 @@
       "clearSearch": "検索をクリア",
       "allValues": "すべて",
       "clearBox": "解除",
+      "done": "完了",
       "countOne": "{n}件",
       "showing": "{total}件中{shown}件を表示",
       "filteredBy": "絞り込み中",

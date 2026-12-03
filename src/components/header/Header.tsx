@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import signature from "@/images/signature.svg?raw";
+import { SP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 
 /**
  * The logo: the signature, as decoration inside the link (whose name is
@@ -31,6 +33,8 @@ export interface HeaderProps {
   jaHint?: { href: string; label: string };
   menu: { open: string; close: string };
   navLabel: string;
+  /** The phone's bottom bar: the name of its back-to-top link. */
+  pageTop: string;
 }
 
 /**
@@ -69,7 +73,7 @@ function lockPage(locked: boolean) {
  * hash), the --nav-h measurement sections pad themselves against, a language
  * switch that keeps the reader's place, and the phone menu.
  */
-export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, jaHint, menu, navLabel }: HeaderProps) {
+export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, jaHint, menu, navLabel, pageTop }: HeaderProps) {
   const first = sections[0];
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -81,6 +85,14 @@ export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, ja
   // paper), one letter an item: a string, so an unchanged frame re-renders
   // nothing.
   const [tones, setTones] = useState("");
+  // The phone's bottom bar (see below).
+  const barRef = useRef<HTMLDivElement>(null);
+  const isSP = useMediaQuery(SP_QUERY);
+  const [pastFirst, setPastFirst] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [bannerUp, setBannerUp] = useState(false);
+  // The bar is mounted at the end of <body> once script runs (see below).
+  const [mounted, setMounted] = useState(false);
 
   const resolve = (hash: string): string | null => {
     const id = hash.replace(/^#/, "");
@@ -171,10 +183,13 @@ export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, ja
     const header = headerRef.current;
     if (!header) return;
     const bar = header.querySelector<HTMLElement>(".site-header-bar");
-    const sync = () => root.style.setProperty("--nav-h", `${Math.round((bar ?? header).offsetHeight)}px`);
+    // To the bar's foot: the header pads its top by the safe-area inset (a
+    // status bar laid over the page), and the bar sits below that.
+    const sync = () => root.style.setProperty("--nav-h", `${Math.round(bar ? bar.offsetTop + bar.offsetHeight : header.offsetHeight)}px`);
     sync();
     const ro = new ResizeObserver(sync);
-    ro.observe(bar ?? header);
+    ro.observe(header);
+    if (bar) ro.observe(bar);
     return () => ro.disconnect();
   }, []);
 
@@ -257,6 +272,71 @@ export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, ja
     };
   }, []);
 
+  // The phone's bottom bar: the call to action (the header's pill has no room
+  // on a phone) and the way back to the top, under the thumb. It comes in
+  // once the first view -- which has its own button -- is behind the reader,
+  // and stands aside for what needs the foot of the screen more: the open
+  // menu, the on-screen keyboard while a field is being filled in, and the
+  // consent banner while it asks. Hidden, it is inert.
+  useEffect(() => {
+    let queued = 0;
+    const measure = () => {
+      queued = 0;
+      setPastFirst(window.scrollY > window.innerHeight * 0.6);
+    };
+    const onScroll = () => {
+      if (!queued) queued = requestAnimationFrame(measure);
+    };
+    const field = (t: EventTarget | null) =>
+      t instanceof Element && t.matches("textarea, select, input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=reset])");
+    const onFocusIn = (e: FocusEvent) => setTyping(field(e.target));
+    const onFocusOut = (e: FocusEvent) => setTyping(field(e.relatedTarget));
+    const root = document.documentElement;
+    const readBanner = () => setBannerUp((parseFloat(root.style.getPropertyValue("--banner-h")) || 0) > 0);
+    const mo = new MutationObserver(readBanner);
+    mo.observe(root, { attributes: true, attributeFilter: ["style"] });
+    measure();
+    readBanner();
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll, { passive: true });
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      cancelAnimationFrame(queued);
+      mo.disconnect();
+      removeEventListener("scroll", onScroll);
+      removeEventListener("resize", onScroll);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+  // Past the first view by the scroll-spy too: it comes in already offering
+  // the later call (Contact), never the first view's for a moment.
+  const barShown = isSP && pastFirst && active !== first && !open && !typing && !bannerUp;
+
+  // The bar is the last thing on a phone's screen, so it comes last in the
+  // tab order and the reading order: after main and the footer, not between
+  // the header and the page (P5-QA-06). A portal puts it at the end of
+  // <body>, still this island's (one React root, the same state; no island
+  // nested). Mounted after hydration: the server's HTML has no portal to
+  // match, and the bar is never shown without script anyway.
+  useEffect(() => setMounted(true), []);
+
+  // While the bar shows, it covers the foot of the screen: --bar-h is that
+  // height, which controls keep clear of as a scroll margin (SC 2.4.11) and
+  // the footer pads by, as they do for the consent banner's --banner-h.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!barShown || !barRef.current) {
+      root.style.removeProperty("--bar-h");
+      return;
+    }
+    root.style.setProperty("--bar-h", `${Math.ceil(barRef.current.offsetHeight)}px`);
+    return () => {
+      root.style.removeProperty("--bar-h");
+    };
+  }, [barShown, mounted]);
+
   // Offer the Japanese page, never redirect to it.
   useEffect(() => {
     if (!jaHint) return;
@@ -267,8 +347,13 @@ export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, ja
   // The switch keeps the reader's place: the same section on the other page.
   const switchHref = active && active !== first ? `${switchTo.href}#${active}` : switchTo.href;
   const pill = ctaLater && active !== first ? ctaLater : cta;
+  // The bar's call stands down in the section it calls for (P5-QA-07).
+  const pillHere = pill.href === `#${active}`;
+  /** A chapter's scene number, as its slate reads ("SC.03" -> "03"). */
+  const sceneNo = (id: string) => String(sections.indexOf(id) + 1).padStart(2, "0");
 
   return (
+    <>
     <header ref={headerRef} className="site-header" data-open={open ? "true" : "false"} data-scrolled={scrolled ? "true" : "false"}>
       <div className="site-header-bar wrap">
         <a
@@ -289,6 +374,8 @@ export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, ja
                   aria-current={active === l.id ? "true" : undefined}
                   onClick={closeForLink}
                 >
+                  {/* The curtain menu numbers the chapters like the slates. */}
+                  <span className="nav-no" aria-hidden="true">{sceneNo(l.id)}</span>
                   {l.label}
                 </a>
               </li>
@@ -344,5 +431,19 @@ export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, ja
         </p>
       )}
     </header>
+
+    {mounted &&
+      createPortal(
+        <div ref={barRef} className="bottom-bar" data-shown={barShown ? "true" : "false"} inert={!barShown}>
+          <a className="btn-pill bottom-bar-cta" href={pill.href} data-here={pillHere ? "" : undefined}>
+            {pill.label}
+          </a>
+          <a className="bottom-bar-top" href={`#${first}`} aria-label={pageTop}>
+            <span aria-hidden="true">↑</span>
+          </a>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

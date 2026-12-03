@@ -1,6 +1,7 @@
 // ST-06: the source invariants CLAUDE.md states, over the live module graph
 // (files reachable from src/pages). Advisory reports (unused code, blur) live
 // in `node scripts/check-source.mjs --report-unused`.
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { invariants, loadSources, reachable } from "../../scripts/lib/source.mjs";
 
@@ -43,5 +44,21 @@ describe("ST-06 source invariants", () => {
 
   it("(f) no hardcoded white text (labels on a fill use the palette's on-* roles)", () => {
     expect(inv.hardcodedWhite).toEqual([]);
+  });
+
+  it("(g) the comp sheet is sticky where the motion layer scrubs it: the CSS and STICKY_QUERY agree", () => {
+    // P5-QA-04: two copies of one rule (global.css cannot read a JS constant,
+    // and gsap.matchMedia cannot read a stylesheet).
+    const js = readFileSync("src/motion/index.ts", "utf8").match(/const STICKY_QUERY = \[([\s\S]*?)\]/)![1];
+    const fromJs = [...js.matchAll(/"([^"]+)"/g)].map((m) => m[1]).filter((q) => q !== "(min-width: 1024px)");
+    const css = readFileSync("src/styles/global.css", "utf8");
+    const at = css.indexOf("html.js:not(.motion-off) .comp-sheet {\n    position: sticky;");
+    const prelude = css.slice(css.lastIndexOf("@media", at), css.indexOf("{", css.lastIndexOf("@media", at)));
+    const fromCss = prelude
+      .replace(/^@media\s+/, "")
+      .split(",")
+      .map((q) => q.trim().replace("(prefers-reduced-motion: no-preference) and ", ""));
+    expect(fromJs.length).toBeGreaterThan(0);
+    expect(fromCss).toEqual(fromJs);
   });
 });

@@ -21,6 +21,7 @@ The site is being rebuilt as "Quiet Cinema": a Japanese landing-page-style portf
 - **Layout:** one scrolling page: first view, message, works, method, about, journey and contact.
 - **Motion:** headings, lines and screenshots reveal as they scroll into view, figures count up, the signature draws itself, and the timeline draws as you read. A running timecode in the left margin reads the scroll.
 - **Scenes (desktop):** a short opening title card once per visit; the first view's storyboard (a page drawn as a designer's comp, with its measurements) sketches itself in, and holds while it draws back; the featured works run across as a pinned reel with an index; the Method chapter draws a real design comp step by step, from redlines to the finished build; the career timeline runs across as a film strip. Each scene steps aside wherever it would not fit the screen.
+- **On a phone:** the featured works are a rail to swipe, the filters open as a sheet from the bottom of the screen, a bar under the thumb carries the call to action and the way back to the top, and the menu is a full-screen curtain.
 - **Works:** eight featured works, then every project, searchable and filterable by platform, role and who it was built for, as a list or a grid. Each chapter heading shows the other language faintly behind it. The phone layout applies at 767px wide and below.
 - **Analytics:**
   - Google Tag Manager loads only after the visitor accepts the cookie banner.

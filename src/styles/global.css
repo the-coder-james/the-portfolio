@@ -73,9 +73,12 @@
   --c-signal: var(--t-shu);
   --c-focus: var(--t-ai);
 
-  /* Layout. --nav-h is measured by the header at runtime. */
+  /* Layout. --nav-h is measured by the header at runtime. The page is laid
+     edge to edge (viewport-fit=cover, layout.astro), so the gutter also
+     keeps clear of a notch or rounded corner (the safe-area insets, 0 on a
+     screen without one): everything set in it is too. */
   --nav-h: 64px;
-  --gutter: clamp(20px, 5vw, 64px);
+  --gutter: max(clamp(20px, 5vw, 64px), calc(env(safe-area-inset-left) + 8px), calc(env(safe-area-inset-right) + 8px));
   --wrap: 1200px;
   --chapter-pad: clamp(96px, 13vw, 176px);
 
@@ -186,7 +189,8 @@ a { color: var(--c-link); text-underline-offset: 0.2em; }
    (--banner-h is set by CookieBanner, and absent otherwise). */
 :is(a, button, input, textarea, select, summary, [tabindex]:not(section, main)):focus {
   scroll-margin-top: calc(var(--nav-h) + 16px);
-  scroll-margin-bottom: calc(var(--banner-h, 0px) + 16px);
+  /* --bar-h: the phone's bottom bar, while it shows (Header.tsx). */
+  scroll-margin-bottom: calc(var(--banner-h, 0px) + var(--bar-h, 0px) + 16px);
 }
 /* Sections take focus only as the target of a skip or nav link. */
 :is(main, section)[tabindex="-1"]:focus { outline: none; }
@@ -295,6 +299,9 @@ a { color: var(--c-link); text-underline-offset: 0.2em; }
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
+  /* Under a status bar laid over the page (a web app on the home screen):
+     the bar starts below it, and --nav-h counts to the bar's foot. */
+  padding-top: env(safe-area-inset-top);
   /* Opaque paper: nothing scrolled under it shows through. */
   background: var(--t-paper);
   border-bottom: 1px solid var(--t-rule);
@@ -777,6 +784,11 @@ html.menu-open { overflow: hidden; }
    (ネクストレベルホールディングス, fifteen characters): sized to the text
    column so the word fits on one line instead of splitting. */
 .featured-title:lang(ja) { font-size: min(2.25rem, max(1.125rem, 6cqi)); }
+/* One with katakana is never larger than its longest katakana run fits on a
+   line (--kana-run, Works.astro; 1.1em a character covers the tracking),
+   floor or no floor: in a phone's rail frame (241px at 320) that is ~15px
+   for the fifteen characters of ネクストレベルホールディングス. */
+.featured-title:lang(ja)[data-kana-run] { font-size: min(2.25rem, max(1.125rem, 6cqi), 100cqi / (var(--kana-run) * 1.1)); }
 .work-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1275,9 +1287,10 @@ html:not(.js) :is(.works-tools, .works-status) { display: none; }
 /* ---- Footer ------------------------------------------------------------- */
 
 .site-footer { background: var(--t-theatre); color: var(--t-on-theatre-2); border-top: 1px solid #2a3142; }
-/* While the consent banner shows, the page runs on by the height it covers,
-   so the last controls (the form's) can still scroll clear of it. */
-.site-footer { padding-bottom: var(--banner-h, 0px); }
+/* While the consent banner (or the phone's bar) shows, the page runs on by
+   the height it covers, so the last controls (the form's) can still scroll
+   clear of it; and never ends under the home indicator. */
+.site-footer { padding-bottom: calc(max(var(--banner-h, 0px) + var(--bar-h, 0px), env(safe-area-inset-bottom))); }
 .site-footer-inner {
   display: flex;
   flex-wrap: wrap;
@@ -1306,9 +1319,9 @@ html:not(.js) :is(.works-tools, .works-status) { display: none; }
 .cookie-banner {
   position: fixed;
   left: 50%;
-  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 60;
-  width: min(640px, calc(100% - 32px));
+  width: min(640px, calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   transform: translateX(-50%);
   display: grid;
   gap: 16px;
@@ -1352,6 +1365,210 @@ html:not(.js) :is(.works-tools, .works-status) { display: none; }
 .page-404-body { max-width: 40ch; color: var(--t-ink-2); }
 .page-404-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
 
+/* ---- Phone (SP, 767px and below) --------------------------------------- */
+
+/* The same markup as on PC, laid out for a thumb: the featured works as a
+   rail to swipe, the filters as a sheet from the foot of the screen, a bar
+   under the thumb, the menu as a curtain. */
+
+.nav-no { display: none; }
+.rail-dots { display: none; }
+/* The bottom bar is the phone's: elsewhere it is not there at all (unstyled,
+   it sat in the page's flow and pushed every section 44px down). */
+.bottom-bar { display: none; }
+
+@media (max-width: 767px) {
+  /* -- The featured works: a rail, one frame a swipe (scroll-snap, no
+        library), full bleed with the next frame peeking. The one box on the
+        page that scrolls on its own, and only sideways: every frame is as
+        tall as its content, so nothing in it is ever cut or scrolled. The
+        keyboard reaches every link; a frame focused from the keyboard is
+        brought whole into view, snapped (src/ui/featured-rail.ts). */
+  .reel .featured-list {
+    display: flex;
+    gap: 16px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .reel .featured-list::-webkit-scrollbar { display: none; }
+  .reel .featured-item {
+    flex: 0 0 86%;
+    /* Rows as tall as their content: stretched to the tallest frame, a
+       shorter frame's words fell far below its screenshot. */
+    align-content: start;
+    align-items: start;
+    scroll-snap-align: start;
+    /* One frame a swipe, a hard flick included: it never skips a frame. */
+    scroll-snap-stop: always;
+  }
+  /* The counter and the dots need script to follow the swipe. */
+  .js .reel .reel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .js .reel .reel-counter {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    letter-spacing: 0.16em;
+    color: var(--c-fg-2);
+  }
+  .js .reel .reel-counter span { color: var(--c-signal); }
+  .js .rail-dots { display: flex; justify-content: center; gap: 10px; margin: 24px 0 0; padding: 0; list-style: none; }
+  .rail-dots li { width: 6px; height: 6px; border-radius: 50%; background: var(--c-rule); transition: background 0.3s, transform 0.3s; }
+  .rail-dots li[data-current] { background: var(--c-signal); transform: scale(1.35); }
+
+  /* -- A filter box opens as a sheet from the foot of the screen, the page
+        dimmed behind it (FilterSelect, sheet). Radix places a popover by an
+        inline transform on its wrapper: a sheet is pinned to the foot
+        instead. */
+  [data-radix-popper-content-wrapper]:has(> .filter-popover.is-sheet) {
+    position: fixed !important;
+    inset: auto 0 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+    z-index: 70 !important;
+  }
+  .filter-popover.is-sheet {
+    max-width: none;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    border-width: 1px 0 0;
+    font-size: 0.9375rem;
+    animation: sheet-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .filter-popover.is-sheet .filter-listbox { max-height: 55svh; }
+  .filter-popover.is-sheet .filter-option { min-height: 44px; }
+  .filter-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 69;
+    background: #1a1b1e66;
+    pointer-events: none;
+    animation: sheet-fade 0.32s ease-out;
+  }
+  .filter-sheet-done {
+    margin-left: 12px;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 1px solid var(--t-ai);
+    border-radius: 999px;
+    background: var(--t-ai);
+    color: var(--t-on-ai);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* -- The bottom bar (Header.tsx): the call to action and the way back to
+        the top, under the thumb, once the first view is behind the reader.
+        Hidden, it is inert and out of the way below the screen. */
+  .bottom-bar {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 45;
+    align-items: center;
+    gap: 12px;
+    padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+    background: var(--t-paper);
+    border-top: 1px solid var(--t-rule);
+    transform: translateY(0);
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .bottom-bar[data-shown="false"] { transform: translateY(100%); visibility: hidden; transition: transform 0.35s, visibility 0s 0.35s; }
+  .bottom-bar-cta { flex: 1; justify-content: center; min-height: 44px; transition: opacity 0.25s, visibility 0s; }
+  /* In the section it calls for (Contact) it has nowhere to go: it stands
+     down, keeping its place, so back-to-top stays under the thumb. Hidden,
+     it is out of the tab order and the accessibility tree. */
+  .bottom-bar-cta[data-here] { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
+  .bottom-bar-top {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--t-line);
+    border-radius: 50%;
+    color: var(--t-ink);
+    font-family: var(--font-mono);
+    text-decoration: none;
+  }
+
+  /* -- The menu as a curtain: the whole screen under the bar, the chapters
+        numbered like their slates, set large, the curtain drawn down from
+        the top as it opens. */
+  .js .site-nav {
+    inset: var(--nav-h) 0 0;
+    padding: clamp(24px, 6svh, 48px) var(--gutter);
+    /* The consent banner sits over the menu while it asks (a choice there is
+       always the visitor's), and the home indicator under it: the menu runs
+       on by what they cover, so its own scroll brings the last link clear,
+       and a focused link scrolls clear by its margin (--banner-h). */
+    padding-bottom: calc(clamp(24px, 6svh, 48px) + max(var(--banner-h, 0px), env(safe-area-inset-bottom)));
+  }
+  .js .site-header[data-open="true"] .site-nav { animation: curtain 0.45s cubic-bezier(0.65, 0, 0.35, 1); }
+  .js .site-nav a {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 18px 0;
+    font-size: clamp(1.75rem, 8vw, 2.25rem);
+  }
+  .js .nav-no {
+    display: inline;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    color: var(--t-shu);
+  }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-fade { from { opacity: 0; } }
+@keyframes curtain { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+/* -- Method on a narrow screen (one column), with motion: the comp sheet
+      sticks under the header while the four steps pass beneath it and play
+      it, as the steps beside it do on PC. Only where a whole step fits
+      between it and the phone's bottom bar; elsewhere it plays once on
+      arrival (src/motion/scenes/comp.ts). The sheet grows with the width
+      (the screenshot keeps its 1200:667), so the height it needs does too:
+      one band of widths a line, each height the most that band needs,
+      measured in both languages (sheet + tallest step + header + bar: 746px
+      to 479px wide, 909px to 899px, 1010px to 1023px;
+      tests/e2e/scenes.spec.ts sweeps them). STICKY_QUERY (src/motion/index.ts) repeats
+      these queries; keep the two in step. Opaque, so the steps pass under
+      it. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 479px) and (min-height: 750px),
+  (prefers-reduced-motion: no-preference) and (min-width: 480px) and (max-width: 899px) and (min-height: 920px),
+  (prefers-reduced-motion: no-preference) and (min-width: 900px) and (max-width: 1023px) and (min-height: 1020px) {
+  html.js:not(.motion-off) .comp-sheet {
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 2;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 12px var(--gutter);
+    background: var(--c-bg);
+    border-bottom: 1px solid var(--c-rule);
+  }
+  /* Step 04's checked widths are set over the foot of the screenshot, like
+     a stamp, not on a row of their own under the caption: that row is blank
+     paper until step 04, and on a phone it took ~45px from the steps. */
+  html.js:not(.motion-off) .comp-sheet-foot { position: relative; }
+  html.js:not(.motion-off) .comp-verify {
+    position: absolute;
+    right: 8px;
+    bottom: calc(100% + var(--foot-gap) + 8px);
+    max-width: calc(100% - 16px);
+    padding: 4px 8px;
+    background: var(--c-bg);
+    border: 1px solid var(--c-rule);
+  }
+}
+
 /* ---- Motion (src/motion) ------------------------------------------------ */
 
 /* Start states. An element marked data-reveal (or data-scrub) is hidden here
@@ -1388,7 +1605,7 @@ html:not(.js) :is(.works-tools, .works-status) { display: none; }
    bands, so it reads on both; it never takes a click. */
 .timecode {
   position: fixed;
-  left: 4px;
+  left: calc(4px + env(safe-area-inset-left));
   bottom: calc(var(--banner-h, 0px) + 24px);
   z-index: 40;
   display: flex;
@@ -1468,7 +1685,7 @@ html.is-opening .opening-mark path { visibility: hidden; }
   .chapter-rail {
     position: fixed;
     top: 50%;
-    right: 6px;
+    right: calc(6px + env(safe-area-inset-right));
     translate: 0 -50%;
     display: flex;
     flex-direction: column;
@@ -1648,7 +1865,7 @@ html.is-opening .opening-mark path { visibility: hidden; }
 .method-steps.is-scrubbed .method-step { transition: border-color 0.3s; }
 .method-steps.is-scrubbed .method-step:not([data-active]) .method-step-title { color: var(--c-fg-2); }
 .method-steps.is-scrubbed .method-step[data-active] { border-top-color: var(--c-signal); }
-.comp-sheet-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-top: 12px; }
+.comp-sheet-foot { --foot-gap: 12px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-top: var(--foot-gap); }
 .comp-sheet-foot .comp-sheet-caption { margin-top: 0; }
 .comp-verify { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-fg-2); }
 .comp-verify-width { color: var(--c-fg); }

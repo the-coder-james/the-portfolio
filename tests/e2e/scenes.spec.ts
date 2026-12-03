@@ -242,40 +242,88 @@ test.describe("SC-04 the Works reel (PC)", () => {
 });
 
 test.describe("SC-05 Method, comp to code", () => {
-  test("blank paper before the steps, the finished sheet after", async ({ page }, info) => {
+  const state = (page: Page) =>
+    page.evaluate(() => {
+      const sheet = document.querySelector('[data-scene="comp"]')!;
+      const o = (sel: string) => Number(getComputedStyle(sheet.querySelector(sel)!).opacity);
+      return { picture: o(".comp-sheet-frame picture"), verify: o(".comp-verify") };
+    });
+
+  test("where the sheet is sticky, the steps scrub it: blank paper before, the finished sheet after", async ({ page }) => {
+    // Sticky beside the steps on PC, over them on a tall phone (phase 5).
     await open(page, "method");
-    const state = () =>
-      page.evaluate(() => {
-        const sheet = document.querySelector('[data-scene="comp"]')!;
-        const o = (sel: string) => Number(getComputedStyle(sheet.querySelector(sel)!).opacity);
-        return { picture: o(".comp-sheet-frame picture"), verify: o(".comp-verify") };
-      });
-    if (PC(info.project.name)) {
-      // Sticky beside the steps: scrubbed by them.
-      await page.evaluate(() => window.scrollTo({ top: document.getElementById("method")!.getBoundingClientRect().top + scrollY, behavior: "instant" }));
-      await settle(page);
-      expect((await state()).verify).toBe(0);
-      await page.evaluate(() => {
-        const steps = document.querySelector(".method-steps")!;
-        window.scrollTo({ top: steps.getBoundingClientRect().bottom + scrollY - innerHeight * 0.6, behavior: "instant" });
-      });
-      await settle(page);
-      await expect.poll(state).toEqual({ picture: 1, verify: 1 });
-      await expect(page.locator(".method-step[data-active]")).toHaveCount(1);
-    } else {
-      // Played once, on arrival.
-      await page.locator('[data-scene="comp"]').scrollIntoViewIfNeeded();
-      await expect(page.locator('[data-scene="comp"]')).toHaveAttribute("data-revealed", "");
-      expect(await state()).toEqual({ picture: 1, verify: 1 });
-      // P4-QA-08: played through, the sheet is as served but for the faint
-      // lines (step 04's resting state).
-      const left = await page.locator('[data-scene="comp"]').evaluate((sheet) =>
-        [...sheet.querySelectorAll("[style]")]
-          .filter((e) => !e.matches(".comp-redlines") && e.getAttribute("style")!.trim())
-          .map((e) => `${e.tagName}: ${e.getAttribute("style")}`),
-      );
-      expect(left).toEqual([]);
+    expect(await page.locator('[data-scene="comp"]').evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    await page.evaluate(() => window.scrollTo({ top: document.getElementById("method")!.getBoundingClientRect().top + scrollY, behavior: "instant" }));
+    await settle(page);
+    expect((await state(page)).verify).toBe(0);
+    await page.evaluate(() => {
+      const steps = document.querySelector(".method-steps")!;
+      window.scrollTo({ top: steps.getBoundingClientRect().bottom + scrollY - innerHeight * 0.6, behavior: "instant" });
+    });
+    await settle(page);
+    await expect.poll(() => state(page)).toEqual({ picture: 1, verify: 1 });
+    await expect(page.locator(".method-step[data-active]")).toHaveCount(1);
+  });
+
+  // P5-QA-04: on a narrow screen the sheet sticks over the steps only where a
+  // whole step fits between it and the phone's bottom bar; P5-QA-10: and it
+  // wastes no paper under its caption.
+  for (const lang of ["en", "ja"] as const) {
+    test(`on a narrow screen, wherever the sheet is sticky a whole step fits under it (${lang})`, async ({ page }, info) => {
+      test.skip(PC(info.project.name), "narrow screens");
+      await open(page, "method", lang);
+      const bad: string[] = [];
+      const sizes: [number, number][] = [];
+      // Each band's edges and its threshold heights (global.css).
+      for (const w of [320, 340, 360, 375, 390, 414, 430, 450, 479, 480, 540, 600, 673, 720, 767, 768, 834, 899, 900, 1000, 1023])
+        for (const h of [640, 667, 700, 740, 750, 780, 844, 896, 920, 932, 1000, 1020, 1080, 1194]) sizes.push([w, h]);
+      for (const [w, h] of sizes) {
+        await page.setViewportSize({ width: w, height: h });
+        const m = await page.evaluate(async () => {
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const sheet = document.querySelector<HTMLElement>(".comp-sheet")!;
+          if (getComputedStyle(sheet).position !== "sticky") return null;
+          const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 0;
+          const bar = document.querySelector<HTMLElement>(".bottom-bar")!.offsetHeight;
+          const step = Math.max(...[...document.querySelectorAll<HTMLElement>(".method-step")].map((s) => s.offsetHeight));
+          const sb = sheet.getBoundingClientRect();
+          const foot = Math.max(...[".comp-sheet-frame", ".comp-sheet-caption"].map((s) => sheet.querySelector(s)!.getBoundingClientRect().bottom));
+          return { room: innerHeight - nav - sb.height - bar, step, dead: Math.round(sb.bottom - foot) };
+        });
+        if (!m) continue;
+        if (m.room < m.step) bad.push(`${w}x${h}: ${Math.round(m.room)}px for a ${m.step}px step`);
+        if (w < 1024 && m.dead > 14) bad.push(`${w}x${h}: ${m.dead}px of paper under the caption`);
+      }
+      expect(bad).toEqual([]);
+    });
+  }
+
+  test("a common phone and a tablet held upright keep the sticky sheet", async ({ page }, info) => {
+    test.skip(PC(info.project.name), "narrow screens");
+    for (const [w, h] of [[390, 844], [768, 1024]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page, "method");
+      expect(await page.locator('[data-scene="comp"]').evaluate((el) => getComputedStyle(el).position), `${w}x${h}`).toBe("sticky");
     }
+  });
+
+  test("on a short phone it is not sticky, and plays once on arrival", async ({ page }, info) => {
+    test.skip(PC(info.project.name), "a phone's height");
+    // P5-QA-04: 375x667 left a 328px step 231px under the sticky sheet.
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open(page, "method");
+    expect(await page.locator('[data-scene="comp"]').evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
+    await page.locator('[data-scene="comp"]').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-scene="comp"]')).toHaveAttribute("data-revealed", "");
+    expect(await state(page)).toEqual({ picture: 1, verify: 1 });
+    // P4-QA-08: played through, the sheet is as served but for the faint
+    // lines (step 04's resting state).
+    const left = await page.locator('[data-scene="comp"]').evaluate((sheet) =>
+      [...sheet.querySelectorAll("[style]")]
+        .filter((e) => !e.matches(".comp-redlines") && e.getAttribute("style")!.trim())
+        .map((e) => `${e.tagName}: ${e.getAttribute("style")}`),
+    );
+    expect(left).toEqual([]);
   });
 });
 

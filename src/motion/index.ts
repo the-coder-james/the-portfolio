@@ -68,8 +68,20 @@ function refreshOnResize() {
   }).observe(document.body);
 }
 
-/** Where the comp sheet is sticky beside the steps (global.css, Method). */
-const STICKY_QUERY = "(min-width: 1024px)";
+/**
+ * Where the comp sheet is sticky, so the steps scrub it: beside them on PC;
+ * over them, under the header, on a narrower screen tall enough that a whole
+ * step fits between the sheet and the phone's bottom bar (P5-QA-04). The
+ * sheet grows with the width, so each band of widths has its own height
+ * (global.css, "Method on a narrow screen", repeats these; keep the two in
+ * step). Motion is checked on its own (MOTION_QUERY).
+ */
+const STICKY_QUERY = [
+  "(min-width: 1024px)",
+  "(max-width: 479px) and (min-height: 750px)",
+  "(min-width: 480px) and (max-width: 899px) and (min-height: 920px)",
+  "(min-width: 900px) and (max-width: 1023px) and (min-height: 1020px)",
+].join(", ");
 
 const one = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 
