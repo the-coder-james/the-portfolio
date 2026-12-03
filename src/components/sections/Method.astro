@@ -3,7 +3,7 @@ import { Picture } from "astro:assets"
 import ChapterHead from "@/components/sections/ChapterHead.astro"
 import { QUALITY, pictureWidths, projectImage } from "@/lib/images"
 import type { Content } from "@/lib/content"
-import type { Lang } from "@/lib/i18n"
+import { displayReveal, type Lang } from "@/lib/i18n"
 
 /**
  * Method: the four steps every project runs through, beside the "comp sheet"
@@ -48,7 +48,7 @@ const components = [
 <section id="method" class="chapter chapter-method" aria-labelledby="method-title" tabindex="-1">
   <div class="wrap">
     <ChapterHead chapter="method" title={content.chapters.method} ghost={mirror.chapters.method} ghostLang={mirror.lang} lede={method.lede} />
-    <p class="method-headline">{method.headline}</p>
+    <p class="method-headline" data-reveal={displayReveal(content.lang)}>{method.headline}</p>
 
     <div class="method-layout">
       <figure class="comp-sheet">

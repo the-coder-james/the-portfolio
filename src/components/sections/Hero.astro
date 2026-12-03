@@ -2,7 +2,7 @@
 import { Picture } from "astro:assets"
 import { QUALITY, pictureWidths, projectImage, size } from "@/lib/images"
 import type { Content } from "@/lib/content"
-import type { Lang } from "@/lib/i18n"
+import { displayReveal, type Lang } from "@/lib/i18n"
 
 /**
  * The first view. The catch line is the page's <h1>.
@@ -49,10 +49,10 @@ const frameSizes = [
 ---
 
 <section id="home" class:list={["hero", { "hero-ja": ja }]} aria-labelledby="home-title" tabindex="-1">
-  <div class="hero-inner wrap">
+  <div class="hero-inner wrap" data-reveal-group>
     <div class="hero-copy">
       <p class="hero-eyebrow">{hero.eyebrow}</p>
-      {!ja && <h1 id="home-title" class="hero-catch">{hero.catch}</h1>}
+      {!ja && <h1 id="home-title" class="hero-catch" data-reveal={displayReveal(content.lang)}>{hero.catch}</h1>}
       <p class="hero-lede">{hero.lede}</p>
       <a class="btn-pill" href={hero.cta.href}>{hero.cta.label}</a>
     </div>
@@ -84,12 +84,12 @@ const frameSizes = [
     {ja
       ? (
         <h1 id="home-title" class="hero-catch hero-catch-vertical">
-          {phrases(hero.catch).map((p) => <span>{p}</span>)}
+          {phrases(hero.catch).map((p) => <span data-reveal="ink">{p}</span>)}
         </h1>
       )
       : (
         <p class="hero-vertical" aria-hidden="true" lang={mirror.lang}>
-          {phrases(mirror.catch).map((p) => <span>{p}</span>)}
+          {phrases(mirror.catch).map((p) => <span data-reveal="ink">{p}</span>)}
         </p>
       )}
 
@@ -97,7 +97,8 @@ const frameSizes = [
       {content.kpis.map((k) => (
         <div class="kpi">
           <dt>{k.label}</dt>
-          <dd>{k.value}</dd>
+          {/* A year does not count up from zero; it arrives. */}
+          <dd data-reveal={k.key === "since" ? "rise" : "count"}>{k.value}</dd>
         </div>
       ))}
     </dl>

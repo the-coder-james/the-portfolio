@@ -26,3 +26,9 @@ export function routeFor(lang: Lang, base: string = import.meta.env.BASE_URL): s
   const root = base.endsWith("/") ? base : `${base}/`;
   return lang === "en" ? root : `${root}ja/`;
 }
+
+/**
+ * The reveal a line of display type gets in a language (src/motion): Latin
+ * type rises out of a mask, Japanese type bleeds in like ink.
+ */
+export const displayReveal = (lang: Lang) => (lang === "ja" ? "ink" : "rise");

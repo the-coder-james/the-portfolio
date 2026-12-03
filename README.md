@@ -10,6 +10,7 @@ The site is being rebuilt as "Quiet Cinema": a Japanese landing-page-style portf
 
 - [Astro](https://astro.build) 5, with static output and [React](https://react.dev) 19 islands
 - [Tailwind CSS](https://tailwindcss.com) v4 and [Radix](https://www.radix-ui.com) primitives
+- [GSAP](https://gsap.com) with ScrollTrigger for motion, and [Lenis](https://lenis.darkroom.engineering) for smooth scrolling on desktop
 - Cormorant Garamond, Shippori Mincho B1, Noto Sans JP, IBM Plex Sans and IBM Plex Mono, self-hosted through [Fontsource](https://fontsource.org)
 - [Vitest](https://vitest.dev) and [Playwright](https://playwright.dev) for tests
 - GitHub Pages for hosting, deployed by GitHub Actions
@@ -18,13 +19,14 @@ The site is being rebuilt as "Quiet Cinema": a Japanese landing-page-style portf
 
 - **Two languages:** English at the root, Japanese at `/ja/`, built from the same JSON (the Japanese files carry only translations). The language switch keeps your place on the page.
 - **Layout:** one scrolling page: first view, message, works, method, about, journey and contact.
+- **Motion:** headings, lines and screenshots reveal as they scroll into view, figures count up, the signature draws itself, and the timeline draws as you read. A running timecode in the left margin reads the scroll.
 - **Works:** eight featured works, then every project, searchable and filterable by platform, role and who it was built for, as a list or a grid. Each chapter heading shows the other language faintly behind it. The phone layout applies at 767px wide and below.
 - **Analytics:**
   - Google Tag Manager loads only after the visitor accepts the cookie banner.
   - Consent can be withdrawn at any time from **Cookie settings** in the footer.
 - **Accessibility:**
   - Without JavaScript, the page still reads, and the nav links still work.
-  - Reduced-motion settings are respected.
+  - With reduced motion on, nothing animates and smooth scrolling is off. Nothing on the page is ever hidden waiting for an animation that cannot run.
   - Contrast ratios are measured and tested.
 
 ## Getting started
@@ -54,7 +56,7 @@ yarn test                         # about 5 minutes
 `yarn test` runs these in order:
 - `astro check` for types;
 - Vitest checks on palette contrast, source rules and the shape of the Japanese files;
-- unit tests for the consent store and the content layer;
+- unit tests for the consent store, the content layer, the Works filters and the motion helpers;
 - checks on the built output;
 - Playwright on a desktop and a phone viewport.
 

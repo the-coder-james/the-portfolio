@@ -2,7 +2,7 @@
 import ChapterHead from "@/components/sections/ChapterHead.astro"
 import { ContactForm } from "@/components/contact/ContactForm"
 import type { Content } from "@/lib/content"
-import type { Lang } from "@/lib/i18n"
+import { displayReveal, type Lang } from "@/lib/i18n"
 
 /** Contact: the closing band, the enquiry form and the direct links. */
 interface Props {
@@ -26,7 +26,7 @@ const strings = {
     <ChapterHead chapter="contact" title={content.chapters.contact} ghost={mirror.chapters.contact} ghostLang={mirror.lang} onDark />
     <div class="contact-grid">
       <div class="contact-copy">
-        <p class="contact-headline">{t.headline}</p>
+        <p class="contact-headline" data-reveal={displayReveal(content.lang)}>{t.headline}</p>
         <p class="contact-lede">{t.lede}</p>
         <dl class="contact-facts">
           <div><dt>{t.locationLabel}</dt><dd>{t.location}</dd></div>

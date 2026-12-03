@@ -1,12 +1,12 @@
 ---
 import ChapterHead from "@/components/sections/ChapterHead.astro"
 import type { Content } from "@/lib/content"
-import type { Lang } from "@/lib/i18n"
+import { displayReveal, type Lang } from "@/lib/i18n"
 
 /**
  * Message: three lines of conviction over the method sentence, which runs in
- * three faint rows behind them (offset, as a marquee caught mid-run; Phase 3
- * sets the rows drifting with the scroll). The rows are decoration -- the
+ * three faint rows behind them (offset, as a marquee caught mid-run; they drift
+ * with the scroll, alternate rows in opposite directions). The rows are decoration -- the
  * sentence is read once, from the line under the conviction.
  */
 interface Props {
@@ -20,13 +20,13 @@ const row = Array.from({ length: 3 }, () => message.marquee).join("　");
 ---
 
 <section id="message" class="chapter chapter-message" aria-labelledby="message-title" tabindex="-1">
-  <div class="message-rows" aria-hidden="true">
+  <div class="message-rows" aria-hidden="true" data-scrub="drift">
     {[0, 1, 2].map((i) => <p class="message-row" data-row={i}>{row}</p>)}
   </div>
   <div class="wrap message-inner">
     <ChapterHead chapter="message" title={content.chapters.message} ghost={mirror.chapters.message} ghostLang={mirror.lang} />
-    <p class="message-lines">
-      {message.lines.map((line) => <span class="message-line">{line}</span>)}
+    <p class="message-lines" data-reveal-group>
+      {message.lines.map((line) => <span class="message-line" data-reveal={displayReveal(content.lang)}>{line}</span>)}
     </p>
     <p class="message-marquee">{message.marquee}</p>
   </div>
