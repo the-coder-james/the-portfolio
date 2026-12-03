@@ -297,5 +297,127 @@
       "label": "Interested? Contact Me",
       "href": "#contact"
     }
+  },
+  "hero": {
+    "eyebrow": "Web developer — since 2015",
+    "catch": "Your design, built to the pixel.",
+    "lede": "Corporate sites, e-commerce and landing pages for Japanese businesses — built exactly as designed, since 2015.",
+    "kpis": [
+      {
+        "key": "sites",
+        "label": "sites shipped"
+      },
+      {
+        "key": "since",
+        "label": "first line of code"
+      },
+      {
+        "key": "years",
+        "label": "years professional"
+      }
+    ],
+    "cta": {
+      "label": "View works",
+      "href": "#works"
+    },
+    "scrollHint": "Scroll"
+  },
+  "message": {
+    "eyebrow": "Message",
+    "lines": [
+      "A design is a promise made to a client.",
+      "My job is to keep it —",
+      "down to the parts no one sees."
+    ],
+    "marquee": "Read the comp. Structure it. Build it. Verify it. Ship it exactly as designed."
+  },
+  "ui": {
+    "chapters": {
+      "home": "First view",
+      "message": "Message",
+      "works": "Works",
+      "method": "Method",
+      "about": "About",
+      "journey": "Journey",
+      "contact": "Contact"
+    },
+    "cta": {
+      "works": "View works",
+      "contact": "Contact"
+    },
+    "language": {
+      "label": "Language",
+      "en": "EN",
+      "ja": "JP",
+      "switchToEn": "Read this page in English",
+      "switchToJa": "日本語で読む",
+      "jaHint": "日本語版はこちら"
+    },
+    "menu": {
+      "open": "Open menu",
+      "close": "Close menu"
+    },
+    "pageTop": "Back to top",
+    "skipLink": "Skip to content",
+    "works": {
+      "featured": "Featured",
+      "all": "All works",
+      "count": "{n} projects",
+      "grid": "Grid view",
+      "list": "List view",
+      "search": "Search projects by title",
+      "filterBy": "Filter by",
+      "more": "more",
+      "clear": "Clear filters",
+      "empty": "No projects match these filters.",
+      "filters": {
+        "tags": "Platform",
+        "role": "Role",
+        "tech": "Stack",
+        "provider": "Via"
+      },
+      "visit": "Visit site",
+      "noLink": "No public link",
+      "holdHint": "Tap and hold to see description",
+      "showMore": "Show more",
+      "meta": {
+        "year": "Year",
+        "role": "Role",
+        "tech": "Stack",
+        "via": "Via"
+      }
+    },
+    "about": {
+      "signatureAlt": "James's signature",
+      "traceAlt": "Hands at work on a keyboard"
+    },
+    "contact": {
+      "headline": "Let's build it, exactly as designed.",
+      "lede": "Send a comp, a deadline or a rough idea. I reply within 24 hours.",
+      "status": "Open to opportunities",
+      "locationLabel": "Location",
+      "location": "Manila, Philippines",
+      "responseLabel": "Response",
+      "response": "Within 24 hours",
+      "name": "Name",
+      "namePlaceholder": "Your name",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "message": "Message",
+      "messagePlaceholder": "Tell me about your project…",
+      "submit": "Send message"
+    },
+    "cookie": {
+      "label": "Cookie consent",
+      "text": "This site uses analytics cookies to count visits. Nothing is loaded until you choose, and declining keeps everything working.",
+      "grantedNote": "You accepted earlier; declining now removes them.",
+      "deniedNote": "You declined earlier.",
+      "decline": "Decline",
+      "accept": "Accept",
+      "settings": "Cookie settings"
+    },
+    "footer": {
+      "rights": "All rights reserved"
+    }
   }
 }

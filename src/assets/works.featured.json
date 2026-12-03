@@ -1,0 +1,13 @@
+{
+  "rule": "The most recent personal projects (provider 2) first, then the most recent client work (provider 1) until there are eight. Entries are matched by the English title in projectlist.json.",
+  "titles": [
+    "the-usage-monitor",
+    "the-gym-app",
+    "the-portfolio",
+    "Site Monitoring System Sauron",
+    "Moegi No Sato",
+    "Executive Partner Assistant (EPA)",
+    "Next Level Holdings Gigwork",
+    "Nagamine Arch"
+  ]
+}

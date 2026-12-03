@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="James">
+  <!-- An invented signature, not a copy of a real one. Each path is a single
+       centre-line stroke, listed in writing order, so it can be drawn with
+       stroke-dashoffset (class "sig-stroke"). -->
+  <g transform="translate(22 0) skewX(-10)">
+    <!-- 1. J: lead-in sweep into the top bar, cusp, stem, descender loop,
+            then "ames", the closed loop of the s, and a tail that swings back
+            left under the word as the underline, ending in a small hook -->
+    <path class="sig-stroke" stroke-width="3" d="M74 64 C50 60 42 36 70 27 C96 18 124 15 146 20 C136 46 134 104 124 148 C114 172 84 182 72 168 C62 152 90 132 124 124 C136 121 146 110 152 97 C136 87 116 104 123 118 C130 131 149 122 153 100 C151 112 149 122 155 126 C161 128 166 120 169 112 C171 104 173 99 176 96 C181 90 189 93 188 103 C187 113 186 120 186 126 C187 110 192 94 200 92 C208 90 210 100 208 110 C207 118 206 124 210 126 C215 128 221 120 224 114 C233 110 245 102 241 94 C237 86 221 94 223 110 C225 124 241 128 255 116 C259 108 261 100 265 92 C269 102 281 110 273 122 C267 131 250 129 253 120 C282 113 322 112 332 126 C340 140 318 152 282 154 C212 158 132 158 74 166 C60 168 56 159 67 155" />
+    <!-- 2. a long rising sweep across the tail, ending in a small hook -->
+    <path class="sig-stroke" stroke-width="2.4" d="M276 184 C340 172 402 140 440 102 C446 96 452 98 446 106" />
+    <!-- 3. closing dot -->
+    <path class="sig-stroke" stroke-width="3.6" d="M430 150 L433 149" />
+  </g>
+</svg>
