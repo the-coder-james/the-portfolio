@@ -8,7 +8,6 @@
     "nvmuse": "source ~/.nvm/nvm.sh && nvm use",
     "preview": "astro preview",
     "astro": "astro",
-    "images": "node scripts/optimize-images.mjs",
     "og": "node scripts/make-og-image.mjs",
     "check:types": "astro check --minimumFailingSeverity warning",
     "check:contrast": "node scripts/check-contrast.mjs",

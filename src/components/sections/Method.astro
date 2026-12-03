@@ -1,11 +1,20 @@
 ---
+import { Picture } from "astro:assets"
 import ChapterHead from "@/components/sections/ChapterHead.astro"
+import { QUALITY, pictureWidths, projectImage } from "@/lib/images"
 import type { Content } from "@/lib/content"
 import type { Lang } from "@/lib/i18n"
 
 /**
- * Method: the four steps every project runs through. Later phases turn this
- * into the "comp becomes code" scene; this markup stays its readable version.
+ * Method: the four steps every project runs through, beside the "comp sheet"
+ * -- a real build (method.wireframeProject) under the redlines a design comp
+ * is read with: guides, measurements, and the components the page becomes.
+ *
+ * The overlay is one SVG in the screenshot's own coordinates (1200 x 667),
+ * every stroke a path or a rect, grouped by the step that draws it
+ * (data-step="read" / "structure"), so Phase 4 can draw it step by step as the
+ * reader scrolls. Here it is the finished sheet. On PC the sheet stays in view
+ * (sticky) while the steps pass.
  */
 interface Props {
   content: Content;
@@ -14,27 +23,87 @@ interface Props {
 
 const { content, mirror } = Astro.props;
 const { method } = content;
+const work = content.projects.find((p) => p.key === method.wireframeProject);
+if (!work) throw new Error(`method.wireframeProject "${method.wireframeProject}" is not in projectlist.json`);
+const image = await projectImage(work.image.url);
+const alt = content.data.ui.works.screenshotAlt.replace("{title}", work.title);
+
+// The comp's regions, measured on the screenshot at 1200 px wide, and where
+// each label sits: (tx, ty) plus a dy in em, so a label clears its line by the
+// same share of its own size however large the sheet sets it (the labels grow
+// in these units as the sheet shrinks, global.css). The header's children are
+// labelled just under the header's bottom edge, the header itself at its right
+// end; the others under their box, the logotype above it (the image ends at
+// its foot). No label may touch another or a dimension (tests/e2e/method.spec.ts).
+const components = [
+  { label: "<Header />", x: 0, y: 0, w: 1200, h: 83, tx: 1192, ty: 83, dy: "1.2em", end: true },
+  { label: "<Logo />", x: 196, y: 22, w: 152, h: 42, tx: 196, ty: 83, dy: "1.2em" },
+  { label: "<Nav />", x: 594, y: 29, w: 294, h: 28, tx: 594, ty: 83, dy: "1.2em" },
+  { label: "<Tagline />", x: 198, y: 163, w: 178, h: 90, tx: 198, ty: 253, dy: "1.1em" },
+  { label: "<HeroCatch />", x: 366, y: 347, w: 450, h: 54, tx: 366, ty: 401, dy: "1.1em" },
+  { label: "<Logotype />", x: 184, y: 600, w: 824, h: 67, tx: 184, ty: 600, dy: "-0.35em" },
+];
 ---
 
 <section id="method" class="chapter chapter-method" aria-labelledby="method-title" tabindex="-1">
   <div class="wrap">
     <ChapterHead chapter="method" title={content.chapters.method} ghost={mirror.chapters.method} ghostLang={mirror.lang} lede={method.lede} />
     <p class="method-headline">{method.headline}</p>
-    <ol class="method-steps">
-      {method.steps.map((s) => (
-        <li class="method-step">
-          <p class="method-step-no" aria-hidden="true">{s.number}</p>
-          {/* The label is the step's one-word key; the title already says it
-              ("Read" / "Read the comp"), so it stays out of the heading and
-              out of the accessibility tree, or the name would read twice. */}
-          <p class="method-step-label" aria-hidden="true">{s.label}</p>
-          <h3 class="method-step-title">{s.title}</h3>
-          <p>{s.body}</p>
-          <ul class="tag-list">
-            {s.checks.map((c) => <li>{c}</li>)}
-          </ul>
-        </li>
-      ))}
-    </ol>
+
+    <div class="method-layout">
+      <figure class="comp-sheet">
+        <div class="comp-sheet-frame">
+          <Picture
+            src={image}
+            alt={alt}
+            formats={["avif"]}
+            fallbackFormat="webp"
+            quality={QUALITY}
+            {...pictureWidths(image, [600, 900, 1200])}
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            loading="lazy"
+          />
+          <svg class="comp-redlines" viewBox="0 0 1200 667" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <g data-step="read" class="redline-guides">
+              <path d="M200 0V667M988 0V667" />
+              <path d="M0 83H1200" />
+              <path class="redline-dim" d="M0 126H200M6 120V132M194 120V132" />
+              {/* Measured above the logotype, clear of its box and label. */}
+              <path class="redline-dim" d="M200 520H988M206 514V526M982 514V526" />
+              <path class="redline-dim" d="M1120 0V83M1114 6H1126M1114 77H1126" />
+              <text x="100" y="118" text-anchor="middle">200</text>
+              <text x="594" y="512" text-anchor="middle">788</text>
+              <text x="1132" y="47">83</text>
+            </g>
+            <g data-step="structure" class="redline-components">
+              {components.map((c) => (
+                <>
+                  <rect x={c.x + 1} y={c.y + 1} width={c.w - 2} height={c.h - 2} />
+                  <text x={c.tx} y={c.ty} dy={c.dy} text-anchor={c.end ? "end" : undefined}>{c.label}</text>
+                </>
+              ))}
+            </g>
+          </svg>
+        </div>
+        <figcaption class="comp-sheet-caption">{method.figureCaption}</figcaption>
+      </figure>
+
+      <ol class="method-steps">
+        {method.steps.map((s) => (
+          <li class="method-step" data-step={s.id}>
+            <p class="method-step-no" aria-hidden="true">{s.number}</p>
+            {/* The label is the step's one-word key; the title already says it
+                ("Read" / "Read the comp"), so it stays out of the heading and
+                out of the accessibility tree, or the name would read twice. */}
+            <p class="method-step-label" aria-hidden="true">{s.label}</p>
+            <h3 class="method-step-title">{s.title}</h3>
+            <p>{s.body}</p>
+            <ul class="tag-list">
+              {s.checks.map((c) => <li>{c}</li>)}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </div>
   </div>
 </section>

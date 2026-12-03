@@ -52,7 +52,8 @@ for (const lang of ["en", "ja"] as Lang[]) {
 
 // P1-QA-06: the full Works index is one table-like list. Each row used to be
 // its own grid, so a row whose link cell is wider ("No public link") shifted
-// its columns against the rest.
+// its columns against the rest. Since phase 2 every row is a <details> whose
+// summary holds the columns, on fixed tracks shared by all rows.
 test.describe("E2E-34 the Works index columns line up down the whole list", () => {
   for (const lang of ["en", "ja"] as Lang[]) {
     for (const width of [1440, 1024, 768]) {
@@ -61,13 +62,13 @@ test.describe("E2E-34 the Works index columns line up down the whole list", () =
         await open(page, "works", lang);
         const lefts = await page.evaluate(() =>
           Object.fromEntries(
-            ["year", "title", "tags", "role", "link"].map((c) => [
+            ["year", "title", "tags", "role", "mark"].map((c) => [
               c,
               [...new Set([...document.querySelectorAll(`.works-row-${c}`)].map((e) => Math.round(e.getBoundingClientRect().left)))],
             ]),
           ),
         );
-        // A row with no public link is among them.
+        // Rows with no public link are among them (their reason is in the detail).
         expect(await page.locator(".works-row .work-nolink").count()).toBeGreaterThan(0);
         for (const [col, xs] of Object.entries(lefts)) expect(xs, `${col} column x`).toHaveLength(1);
       });

@@ -48,6 +48,7 @@
   --t-line: #8a8c91;         /* UI boundaries on paper (3.01, SC 1.4.11) */
   --t-rule: #d6d2c8;         /* hairlines: decoration only, no contrast duty */
   --t-ghost: #1a1b1e14;      /* ghost headings: ink at 8%, decoration only */
+  --t-ghost-faint: #1a1b1e0b; /* the Message rows: ink at 4.5%, behind type */
   --t-ai: #23395b;           /* indigo: the one brand colour. 10.38 on paper */
   --t-ai-deep: #172640;      /* its hover */
   --t-on-ai: #f4f2ed;        /* labels on an indigo fill. 10.38 / 13.53 on hover */
@@ -147,7 +148,7 @@ body {
 }
 /* Display copy breaks between phrases (文節) where the browser can find them
    (word-break: auto-phrase, Chromium), so "2015年" or "ピクセル" never split. */
-:lang(ja) :is(h1, h2, h3, h4, .kpi dt, .hero-lede, .chapter-lede, .message-line, .method-headline, .contact-headline, .contact-lede, .about-sub-lede) {
+:lang(ja) :is(h1, h2, h3, h4, .kpi dt, .hero-lede, .chapter-lede, .message-line, .method-headline, .contact-headline, .contact-lede, .about-sub-lede, .works-row-title > span) {
   word-break: auto-phrase;
 }
 :lang(ja) body,
@@ -449,22 +450,26 @@ html.menu-open { overflow: hidden; }
 }
 .hero-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) auto;
   grid-template-areas:
-    "copy vertical"
-    "kpis kpis";
+    "copy frame vertical"
+    "kpis kpis kpis";
   align-content: center;
-  gap: 48px 64px;
-  padding-block: 48px;
+  /* On PC the hero is one screen with the KPI strip above the fold, down to a
+     640px-tall laptop: the spacing, the catch, the frame and the numbers are
+     bounded by the screen's height (svh) as well as its width
+     (tests/e2e/hero.spec.ts). */
+  gap: clamp(20px, 4svh, 40px) clamp(32px, 4vw, 64px);
+  padding-block: clamp(16px, 4svh, 40px);
 }
-.hero-copy { grid-area: copy; display: grid; gap: 28px; justify-items: start; align-content: center; }
+.hero-copy { grid-area: copy; display: grid; gap: clamp(16px, 3svh, 28px); justify-items: start; align-content: center; }
 .hero-eyebrow {
   font-size: 0.8125rem;
   letter-spacing: 0.16em;
   color: var(--c-fg-2);
 }
 .hero-catch {
-  font-size: clamp(2.5rem, 7vw, 5.75rem);
+  font-size: clamp(2.5rem, min(6vw, 9svh), 5.5rem);
   font-weight: 500;
   line-height: 1.08;
   letter-spacing: -0.01em;
@@ -483,10 +488,49 @@ html.menu-open { overflow: hidden; }
   align-self: center;
 }
 
+/* The frame: one real site, captioned like a cinema marquee. Phase 4 pans it
+   (the "long take") and pulls it back into the Works reel. */
+.hero-frame {
+  grid-area: frame;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  align-self: center;
+  min-width: 0;
+}
+.hero-frame-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--c-fg-2);
+}
+.hero-frame-now { color: var(--c-signal); text-transform: uppercase; letter-spacing: 0.16em; }
+.hero-frame-now::before { content: "●"; margin-right: 0.5em; font-size: 0.6em; vertical-align: 0.2em; }
+.hero-frame-title { color: var(--c-fg); }
+.hero-frame-window {
+  aspect-ratio: 4 / 5;
+  /* The screenshot covers this box, so it is painted at the box's HEIGHT
+     times its own aspect ratio; Hero.astro's sizes follow this bound. */
+  max-height: min(54svh, 620px);
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--c-rule);
+  background: var(--t-paper-2);
+}
+.hero-frame-window :is(picture, img) { display: block; width: 100%; height: 100%; }
+.hero-frame-window img { object-fit: cover; object-position: top center; }
+
 /* Japanese: the catch is its own grid item. On PC it stands vertically
    (tategaki) in the right-hand column, one phrase per column; on a phone it
    reads across like any heading, its phrases running on. */
-.hero-ja .hero-inner { grid-template-areas: "copy catch" "kpis kpis"; }
+.hero-ja .hero-inner {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  grid-template-areas: "copy frame catch" "kpis kpis kpis";
+}
 .hero-catch-vertical { grid-area: catch; }
 .hero-catch-vertical span { display: block; }
 /* .hero-ja raises these over the Japanese heading tracking (:lang(ja) h1). */
@@ -495,7 +539,7 @@ html.menu-open { overflow: hidden; }
     writing-mode: vertical-rl;
     /* Bounded by the height too: the column is ten characters tall, and the
        hero is one screen. */
-    font-size: clamp(2.25rem, min(3.8vw, 5svh), 3.75rem);
+    font-size: clamp(2rem, min(3.8vw, 5svh), 3.75rem);
     line-height: 1.6;
     letter-spacing: 0.08em;
     max-width: none;
@@ -504,8 +548,22 @@ html.menu-open { overflow: hidden; }
   }
 }
 .hero-vertical span { display: block; }
+/* A tablet has no room for the English page's decorative vertical line
+   beside the frame. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hero-inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); grid-template-areas: "copy frame" "kpis kpis"; }
+  .hero-ja .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) auto; grid-template-areas: "copy frame catch" "kpis kpis kpis"; }
+  .hero-vertical { display: none; }
+}
 @media (max-width: 767px) {
-  .hero-ja .hero-inner { grid-template-areas: "catch" "copy" "kpis"; container-type: inline-size; }
+  /* One track: the PC rule's three tracks (.hero-ja outranks the plain
+     .hero-inner phone rule below) squeezed every row into the first, the
+     width of the catch (P2-QA-01). */
+  .hero-ja .hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "catch" "copy" "frame" "kpis";
+    container-type: inline-size;
+  }
   /* Across on a phone: one phrase per line, never broken inside itself, and
      sized so the longer phrase (ピクセル単位で形に。, ten characters at
      1.04em each) fits the column at 360px. */
@@ -516,6 +574,8 @@ html.menu-open { overflow: hidden; }
     font-size: min(clamp(2.5rem, 7vw, 5.75rem), 100cqi / 10.8);
   }
   .hero-catch-vertical span { white-space: nowrap; }
+  /* Wider than tall on a phone, so the frame does not take the whole screen. */
+  .hero-frame-window { aspect-ratio: 16 / 11; max-height: none; }
 }
 
 .kpi-strip {
@@ -531,13 +591,13 @@ html.menu-open { overflow: hidden; }
   display: grid;
   align-content: start;
   gap: 6px;
-  padding: 20px 24px;
+  padding: clamp(12px, 2.2svh, 20px) 24px;
 }
 .kpi dd { order: -1; }
 .kpi + .kpi { border-left: 1px solid var(--c-rule); }
 .kpi dd {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-size: clamp(2.25rem, min(5vw, 7svh), 3.5rem);
   font-weight: 500;
   line-height: 1;
 }
@@ -546,7 +606,7 @@ html.menu-open { overflow: hidden; }
 @media (max-width: 767px) {
   .hero-inner {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "copy" "kpis";
+    grid-template-areas: "copy" "frame" "kpis";
   }
   .hero-vertical { display: none; }
   .kpi { padding: 16px 10px; }
@@ -612,6 +672,29 @@ html.menu-open { overflow: hidden; }
 /* ---- Message ------------------------------------------------------------ */
 
 .chapter-message { background: var(--t-paper-2); }
+/* The method sentence in three faint rows, offset like a marquee caught
+   mid-run; the section clips them sideways. Phase 3 sets them drifting. */
+.message-rows {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.1em;
+  pointer-events: none;
+  user-select: none;
+}
+.message-row {
+  font-family: var(--f-display);
+  font-size: clamp(3.5rem, 9vw, 8rem);
+  line-height: 1.1;
+  white-space: nowrap;
+  /* Fainter than the ghost headings: these sit behind the conviction lines. */
+  color: var(--t-ghost-faint);
+}
+.message-row[data-row="0"] { transform: translateX(-8%); }
+.message-row[data-row="1"] { transform: translateX(-34%); }
+.message-row[data-row="2"] { transform: translateX(-18%); }
+.message-inner { position: relative; }
 .message-lines {
   display: grid;
   gap: 0.2em;
@@ -640,85 +723,324 @@ html.menu-open { overflow: hidden; }
   color: var(--c-fg-2);
   margin-bottom: 24px;
 }
-/* Eight works: two across on PC, so every row is full. */
+/* The featured works as editorial rows: a large screenshot beside the text,
+   sides alternating. Phase 4 turns this into the pinned reel. */
 .featured-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-}
-@media (min-width: 768px) {
-  .featured-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  gap: clamp(64px, 9vw, 128px);
 }
 .featured-item {
-  container-type: inline-size;
   display: grid;
-  align-content: start;
-  gap: 12px;
-  padding: 28px;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: center;
+}
+.featured-item:nth-child(even) .featured-shot { order: 2; }
+.featured-shot {
+  margin: 0;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--c-rule);
   background: var(--t-theatre-2);
 }
-@media (max-width: 767px) {
-  .featured-item { padding: 24px 20px; }
+.featured-shot :is(picture, img) { display: block; width: 100%; height: 100%; }
+.featured-shot img { object-fit: cover; object-position: top center; }
+.featured-text { container-type: inline-size; display: grid; align-content: start; gap: 14px; }
+/* Two columns only where the text column has room for a long Japanese title. */
+@media (max-width: 1023px) {
+  .featured-item { grid-template-columns: minmax(0, 1fr); }
+  .featured-item:nth-child(even) .featured-shot { order: 0; }
 }
-.featured-index { font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-signal); }
-.featured-title { font-size: 1.625rem; }
+.featured-index { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; color: var(--c-signal); }
+.featured-title { font-size: clamp(1.75rem, 3vw, 2.5rem); }
 /* Japanese titles are one long katakana word as often as not
-   (ネクストレベルホールディングス, fifteen characters): sized to the card so
-   the word fits on one line instead of splitting. */
-.featured-title:lang(ja) { font-size: min(1.625rem, max(1.125rem, 6cqi)); }
+   (ネクストレベルホールディングス, fifteen characters): sized to the text
+   column so the word fits on one line instead of splitting. */
+.featured-title:lang(ja) { font-size: min(2.25rem, max(1.125rem, 6cqi)); }
 .work-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 4px 0;
   font-size: 0.75rem;
   color: var(--c-fg-2);
+}
+/* A visible separator between the fields (year, role, stack, via), so
+   "James (Me)" is not read as part of the stack. Silent to screen readers
+   (the alt text after the slash), which pause between the spans anyway. */
+.work-meta > span + span::before {
+  content: "·";
+  content: "·" / "";
+  padding-inline: 0.75em;
 }
 .featured-desc { font-size: 0.9375rem; color: var(--c-fg-2); }
 .work-nolink { font-size: 0.875rem; color: var(--c-fg-2); }
 
+/* -- The index ------------------------------------------------------------ */
+
 .works-index { padding-top: var(--chapter-pad); }
 .works-index-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .works-count { font-size: 0.8125rem; color: var(--c-fg-2); }
-.works-list { border-top: 1px solid var(--c-rule); }
-.works-row {
+
+.works-tools {
   display: grid;
+  grid-template-columns: minmax(200px, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 16px;
+}
+/* Search, filters, the view toggle and the count they drive need script, so
+   without it they are not shown at all: every row is, and opens in place
+   (P2-QA-06). .js is set in the head before the first paint, so nothing moves
+   when it runs. */
+html:not(.js) :is(.works-tools, .works-status) { display: none; }
+.works-search { position: relative; }
+.works-search input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 44px 0 18px;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-fg);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.works-search input::placeholder { color: var(--c-fg-2); opacity: 1; }
+.works-search input::-webkit-search-cancel-button { display: none; }
+.works-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 36px;
+  height: 36px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-fg-2);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.works-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.works-view { display: inline-flex; border: 1px solid var(--c-line); border-radius: 999px; padding: 3px; }
+.works-view button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-fg);
+  font: 500 0.8125rem/1 var(--font-mono);
+  cursor: pointer;
+}
+.works-view button[aria-pressed="true"] { background: var(--t-ink); color: var(--t-paper); }
+@media (max-width: 1023px) {
+  .works-tools { grid-template-columns: minmax(0, 1fr) auto; }
+  .works-filters { grid-column: 1 / -1; grid-row: 2; }
+}
+/* A phone: search, then the filters, then the view toggle, each a full row. */
+@media (max-width: 767px) {
+  .works-tools { grid-template-columns: minmax(0, 1fr); }
+  .works-filters { grid-row: auto; }
+  .works-view { justify-self: start; }
+}
+
+/* The filter box (FilterSelect) and its list, which Radix portals to <body>. */
+.filter-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-fg);
+  font: 0.8125rem/1.2 var(--font-mono);
+  cursor: pointer;
+}
+.filter-select[data-active] { border-color: var(--t-ai); color: var(--t-ai); }
+.filter-select-key { color: var(--c-fg-2); }
+.filter-select[data-active] .filter-select-key { color: inherit; }
+.filter-select-more { font-size: 0.75rem; }
+.filter-select-caret { transition: transform 0.2s; }
+.filter-select[aria-expanded="true"] .filter-select-caret { transform: rotate(180deg); }
+.filter-popover {
+  z-index: 70;
+  min-width: 240px;
+  max-width: min(400px, calc(100vw - 24px));
+  padding: 8px;
+  background: var(--t-paper);
+  color: var(--t-ink);
+  border: 1px solid var(--t-line);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px #1a1b1e24;
+  font: 0.8125rem/1.4 var(--font-mono);
+}
+.filter-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px 8px;
+  color: var(--t-ink-2);
+}
+.filter-popover-clear {
+  min-height: 32px;
+  border: 0;
+  background: none;
+  color: var(--t-ai);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.filter-popover-clear:disabled { color: var(--t-ink-2); text-decoration: none; cursor: default; }
+.filter-listbox { max-height: 280px; overflow-y: auto; margin: 0; padding: 0; list-style: none; outline: none; }
+.filter-listbox:focus-visible { outline: 2px solid var(--t-ai); outline-offset: 2px; }
+.filter-option {
+  display: grid;
+  /* The count keeps a clear gap from a long name (P2-QA-11). */
+  grid-template-columns: 18px minmax(0, 1fr) minmax(2ch, auto);
+  align-items: center;
+  gap: 10px 16px;
+  padding: 9px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.filter-option[data-active] { background: var(--t-paper-2); }
+.filter-check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--t-line);
+  border-radius: 3px;
+  color: transparent;
+}
+.filter-option[aria-selected="true"] .filter-check { background: var(--t-ai); border-color: var(--t-ai); color: var(--t-on-ai); }
+.filter-option[aria-selected="true"] .filter-option-name { color: var(--t-ai); }
+.filter-option-count { color: var(--t-ink-2); text-align: end; font-variant-numeric: tabular-nums; }
+.filter-option[data-empty] .filter-option-name { color: var(--t-ink-2); }
+
+.works-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.works-chips-label { font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-fg-2); }
+.works-chip {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--t-ai);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--t-ai);
+  font: 0.8125rem/1 var(--font-mono);
+  cursor: pointer;
+}
+.works-chips-clear {
+  min-height: 32px;
+  border: 0;
+  background: none;
+  color: var(--c-link);
+  font: 0.8125rem/1 var(--f-body);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.works-status { margin: 20px 0 12px; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--c-fg-2); }
+.works-empty { display: grid; justify-items: center; gap: 20px; padding: 56px 0; text-align: center; color: var(--c-fg-2); border-top: 1px solid var(--c-rule); }
+
+/* List view: each row a <details>; the summary is the row, its columns
+   shared by every row (fixed tracks, so they line up down the whole list). */
+.works-list { border-top: 1px solid var(--c-rule); }
+.works-row { border-bottom: 1px solid var(--c-rule); }
+.works-row:focus { outline: none; }
+.works-row summary {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) 1.25rem;
   gap: 8px 24px;
   align-items: baseline;
   padding: 16px 0;
-  border-bottom: 1px solid var(--c-rule);
+  list-style: none;
+  cursor: pointer;
   font-size: 0.9375rem;
 }
-/* PC: the list owns the columns and every row is a subgrid of them, so the
-   columns line up down the whole list however wide a row's link cell is
-   ("No public link" is wider than "Visit site"). */
-@media (min-width: 768px) {
-  .works-list {
-    display: grid;
-    grid-template-columns: 4.25rem minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) auto;
-    column-gap: 24px;
-  }
-  .works-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
-}
+.works-row summary::-webkit-details-marker { display: none; }
+.works-row summary:hover .works-row-title { color: var(--t-ai); }
 .works-row-year { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--c-fg-2); }
-.works-row-title { font-family: var(--f-display); font-size: 1.1875rem; }
+.works-row-title { font-family: var(--f-display); font-size: 1.1875rem; container-type: inline-size; }
+/* A Japanese title is often one long katakana word
+   (ネクストレベルホールディングス, fifteen characters): sized to its column so
+   the word fits on a line (6.3cqi x 15 characters, tracked, is just under the
+   column) instead of splitting, as the featured titles are (P2-QA-07). */
+.works-row-title > span:lang(ja) { font-size: min(1.1875rem, max(0.875rem, 6.3cqi)); }
 .works-row-tags,
 .works-row-role { color: var(--c-fg-2); font-size: 0.8125rem; }
+/* A plus that turns to a minus as the row opens. */
+.works-row-mark { position: relative; align-self: center; width: 14px; height: 14px; justify-self: end; }
+.works-row-mark::before,
+.works-row-mark::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 14px;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: currentColor;
+  transition: transform 0.2s;
+}
+.works-row-mark::after { transform: rotate(90deg); }
+.works-row details[open] .works-row-mark::after { transform: rotate(0deg); }
+.works-row-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 32px;
+  padding: 4px 0 28px calc(4.25rem + 24px);
+}
+.works-row-shot { display: block; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--c-rule); }
+.works-row-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.works-row-body { display: grid; gap: 12px; align-content: start; }
+.works-row-body > p:not(.work-meta, .work-nolink) { color: var(--c-fg-2); font-size: 0.9375rem; }
 @media (max-width: 767px) {
-  .works-row {
-    grid-template-columns: 3.5em minmax(0, 1fr);
+  .works-row summary {
+    grid-template-columns: 3.5em minmax(0, 1fr) 1.25rem;
     grid-template-areas:
-      "year title"
-      ". tags"
-      ". role"
-      ". link";
+      "year title mark"
+      ". tags ."
+      ". role .";
     gap: 2px 12px;
   }
   .works-row-year { grid-area: year; }
   .works-row-title { grid-area: title; }
   .works-row-tags { grid-area: tags; }
   .works-row-role { grid-area: role; }
-  .works-row-link { grid-area: link; }
+  .works-row-mark { grid-area: mark; }
+  .works-row-detail { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-left: 0; }
 }
+
+/* Grid view. */
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 48px 24px;
+  border-top: 1px solid var(--c-rule);
+  padding-top: 32px;
+}
+.works-card { display: grid; align-content: start; gap: 10px; }
+.works-card:focus { outline: none; }
+.works-card-shot { display: block; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--c-rule); margin-bottom: 6px; }
+.works-card-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.works-card-title { font-size: 1.3125rem; }
+.works-card-desc { color: var(--c-fg-2); font-size: 0.875rem; }
+.works-more { display: flex; margin: 32px auto 0; }
+/* The phone's batches, before and after hydration alike (see WorksIndex): the
+   server's render shows a batch and the button on a phone, so nothing moves
+   when the island takes over and starts batching (data-batched). Without
+   script every row shows and there is no button. On PC the button shows only
+   once the island has batched, which it does only on a phone. */
+.works-browser:not([data-batched]) .works-more { display: none; }
+@media (max-width: 767px) {
+  .js .works-browser:not([data-batched]) .works-more { display: flex; }
+  .js .works-browser:not([data-batched]) :is(.works-list, .works-grid) > li:nth-child(n + 9) { display: none; }
+}
+
 
 /* ---- Method ------------------------------------------------------------- */
 
@@ -727,6 +1049,41 @@ html.menu-open { overflow: hidden; }
   font-size: clamp(1.5rem, 3vw, 2.25rem);
   margin-bottom: 56px;
 }
+/* The comp sheet beside the steps; on a wide screen it stays in view while
+   the steps pass (sticky: layout only, it works without script). */
+.method-layout { display: grid; gap: 56px; }
+@media (min-width: 1024px) {
+  .method-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: clamp(48px, 5vw, 88px); }
+  .comp-sheet { position: sticky; top: calc(var(--nav-h) + 32px); }
+  .method-layout .method-steps { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+}
+.comp-sheet { margin: 0; }
+/* A container, so the redline labels can size themselves by the sheet. */
+.comp-sheet-frame { position: relative; container-type: inline-size; border: 1px solid var(--c-rule); background: var(--t-paper-2); }
+.comp-sheet-frame :is(picture, img) { display: block; width: 100%; height: auto; }
+.comp-redlines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.comp-redlines :is(path, rect) { fill: none; vector-effect: non-scaling-stroke; }
+.redline-guides path { stroke: var(--t-ai); stroke-width: 1; stroke-dasharray: 6 5; }
+.redline-guides path.redline-dim { stroke-dasharray: none; stroke: var(--t-shu); }
+.redline-components rect { stroke: var(--t-shu); stroke-width: 1.5; }
+.comp-redlines text {
+  font-family: var(--font-mono);
+  /* In the screenshot's 1200-wide units, so it scales with the sheet: 26
+     units is 13px on a ~600px sheet (PC). A smaller sheet would shrink it
+     to 7px on a phone (P2-QA-03), so the units grow as the sheet narrows
+     (100cqi is the sheet's width): about 11.2px painted at its smallest,
+     on a 320-515px sheet, never less. */
+  font-size: max(26px, calc(68.3px - 8.22cqi));
+  fill: var(--t-shu);
+  /* A paper halo keeps the labels legible over the screenshot. */
+  stroke: var(--t-paper);
+  stroke-width: 4px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.redline-guides text { fill: var(--t-ai); }
+.comp-sheet-caption { margin-top: 12px; font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-fg-2); }
+
 .method-steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
@@ -786,7 +1143,23 @@ html.menu-open { overflow: hidden; }
 
 /* ---- Journey ------------------------------------------------------------ */
 
-.journey-list { border-top: 1px solid var(--c-rule); }
+/* A rail runs down the stages, one continuous line through all of them (it
+   belongs to the list, not to each stage, so it does not break at the
+   stages' padding), a dot on it per year; the present is filled. */
+.journey-list {
+  --rail-x: calc(10rem + 48px);
+  position: relative;
+  border-top: 1px solid var(--c-rule);
+}
+.journey-list::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--rail-x);
+  width: 1px;
+  background: var(--c-rule);
+}
 .journey-stage {
   display: grid;
   grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
@@ -795,12 +1168,33 @@ html.menu-open { overflow: hidden; }
   border-bottom: 1px solid var(--c-rule);
 }
 .journey-year { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3rem); line-height: 1; }
-.journey-body { display: grid; gap: 10px; }
+.journey-body {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding-left: 32px;
+}
+.journey-body::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: -6px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--c-signal);
+  border-radius: 50%;
+  background: var(--c-bg);
+}
+.journey-stage:last-child .journey-body::before { background: var(--c-signal); }
 .journey-title { font-size: 1.5rem; }
 .journey-company { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--c-signal); }
 .journey-body > p:not(.journey-company) { color: var(--c-fg-2); max-width: 44em; }
+/* A phone stacks the year over the body, both right of the rail. */
 @media (max-width: 767px) {
-  .journey-stage { grid-template-columns: minmax(0, 1fr); }
+  .journey-list { --rail-x: 0px; }
+  .journey-stage { grid-template-columns: minmax(0, 1fr); padding-left: 20px; }
+  .journey-body { padding-left: 0; }
+  .journey-body::before { left: -26px; }
 }
 
 /* ---- Contact ------------------------------------------------------------ */

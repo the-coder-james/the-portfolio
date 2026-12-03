@@ -32,6 +32,7 @@ import contactJa from "@/assets/ja/contact.json";
 import methodJa from "@/assets/ja/method.json";
 
 import { otherLang, type Lang } from "@/lib/i18n";
+import type { Facet } from "@/lib/works";
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -86,6 +87,8 @@ export interface Project {
   provider: string;
   /** Built for himself (provider 2) rather than for a client. */
   personal: boolean;
+  /** The ids behind tags, role and provider, for the Works filters. */
+  ids: Record<Facet, string[]>;
 }
 
 const PERSONAL_PROVIDER = 2;
@@ -107,6 +110,7 @@ function resolveProject(p: RawProject, en: RawProject, names: { tags: Named; rol
     tech: name(names.techs, p.tech),
     provider: name(names.providers, p.provider),
     personal: p.provider === PERSONAL_PROVIDER,
+    ids: { tags: p.tags.map(String), role: [String(p.role)], provider: [String(p.provider)] },
   };
 }
 
@@ -144,6 +148,9 @@ function build(lang: Lang) {
     .map((t) => projects.find((p) => p.key === t))
     .filter((p): p is Project => Boolean(p));
 
+  // The hero's framed screenshot: the first featured client work that is live.
+  const heroWork = featured.find((p) => !p.personal && p.siteurl) ?? featured[0];
+
   const sites = uniqueSites(projectsEn);
   const since = data.user.since;
   const years = new Date().getFullYear() - data.user.professional;
@@ -156,12 +163,25 @@ function build(lang: Lang) {
     dataEn.about.stats[i]?.label === "Projects Shipped" ? { ...s, value: String(sites) } : s,
   );
 
+  // Each filter box offers the values the projects actually use, in the
+  // lookup tables' order, named in this language.
+  const used = (f: Facet) => new Set(projects.flatMap((p) => p.ids[f]));
+  const optionsOf = (f: Facet, table: Named) =>
+    Object.entries(table).filter(([id]) => used(f).has(id)).map(([id, o]) => ({ id, name: o.name }));
+  const facets: Record<Facet, { id: string; name: string }[]> = {
+    tags: optionsOf("tags", names.tags),
+    role: optionsOf("role", names.roles),
+    provider: optionsOf("provider", names.providers),
+  };
+
   return {
     lang,
+    facets,
     data: { ...data, about: { ...data.about, stats } },
     experience,
     projects,
     featured,
+    heroWork,
     contact,
     method,
     kpis: data.hero.kpis.map((k) => ({ ...k, value: kpiValue[k.key] ?? "" })),

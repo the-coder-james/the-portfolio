@@ -99,6 +99,7 @@ test.describe("E2E-33 Japanese headings break between phrases", () => {
   // P1-QA-03: a heading never splits a katakana word across lines where the
   // word fits (body copy may: that is ordinary Japanese typesetting). At
   // 360px the longest title, ネクストレベルホールディングス, is allowed to.
+  // P2-QA-07: nor does a row title of the Works index.
   test("no heading splits a katakana word, 390px to 1440px", async ({ page, isMobile }) => {
     test.skip(isMobile, "widths are set explicitly");
     const splits: string[] = [];
@@ -108,7 +109,8 @@ test.describe("E2E-33 Japanese headings break between phrases", () => {
       const found = await page.evaluate(() => {
         const out: string[] = [];
         const kata = /[゠-ヿ]/;
-        for (const h of document.querySelectorAll("main :is(h1, h2, h3, h4)")) {
+        // The index's row titles read as headings too (P2-QA-07).
+        for (const h of document.querySelectorAll("main :is(h1, h2, h3, h4, .works-row-title)")) {
           if (getComputedStyle(h).writingMode !== "horizontal-tb") continue;
           const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode()) {

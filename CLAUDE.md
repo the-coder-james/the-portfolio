@@ -8,14 +8,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev       # Start dev server (Astro on localhost:4321)
 npm run build     # Production build → dist/
 npm run preview   # Preview production build locally
-npm run images    # Optimise source images (scripts/optimize-images.mjs)
 npm run og        # Regenerate public/og-image.png; needs `npm run preview`
                   # (OG_URL=http://localhost:<port>/the-portfolio/ if not on :4321)
 
 npm test               # Everything below, in order
 npm run check:types    # astro check, fails on warnings
-npm run test:static    # Vitest: palette contrast, source invariants, JA overlay shape
-npm run test:unit      # Vitest: ConsentStore, the content layer
+npm run test:static    # Vitest: palette contrast, source invariants, JA overlay shape, image set
+npm run test:unit      # Vitest: ConsentStore, the content layer, the Works filters
 npm run test:dist      # Builds dist/ and dist-e2e/, then checks both builds
 npm run test:e2e       # Builds dist-e2e/ (test GTM ID), then Playwright on :4410
 npm run check:contrast # Contrast report for src/styles/global.css
@@ -43,8 +42,9 @@ The site is being rebuilt in phases, one commit per phase, on stacked
 - Phase 0 (done): new copy, Japanese drafts, featured works, signature.
 - Phase 1 (done): foundation -- palette, type, both language routes, the
   content layer, every section as plain static markup.
-- Phase 2: the static build proper -- images, the Works index with filters,
-  layouts per section at PC and SP.
+- Phase 2 (done): the static build -- images through astro:assets, the hero
+  frame, the Works featured rows and filterable index, Method's comp sheet,
+  the Message rows, the Journey rail.
 - Phase 3: the motion system (GSAP + ScrollTrigger + SplitText, Lenis on PC).
 - Phase 4: the cinematic scenes (opening, hero dolly, Works reel, Method's
   comp-to-code, Journey strip).
@@ -112,14 +112,69 @@ Seven sibling `<section>`s inside `<main>`, ids in `CHAPTERS`
 `journey`, `contact`. The page is the only vertical scroller; nothing in a
 section is clipped or scrolled inside a box of its own
 (`tests/e2e/layout.spec.ts` checks every section at a dozen sizes in both
-languages). The hero is one screen; Contact is at least one, so landing on
-`#contact` can put its top at the top of the screen.
+languages). The hero is one screen: on PC its spacing, catch, frame and KPI
+numbers are bounded by the screen's height (`svh`) too, so the KPI strip is
+above the fold down to a 1366x640 laptop (`tests/e2e/hero.spec.ts`). Contact
+is at least one screen, so landing on `#contact` can put its top at the top
+of the screen.
 
-Works lays its eight featured works two across on PC (every row full), then
-the full index as one list whose rows are a `subgrid` of the list's columns,
-so the columns line up down the whole list (`tests/e2e/layout.spec.ts`).
-Method prints each step's one-word label above its `<h3>`, outside it and
-`aria-hidden`: the title already holds the word.
+The hero frames one real site (`content.heroWork`: the first featured client
+work with a live URL), captioned like a cinema marquee ("Now showing"); its
+image is the only eager, high-priority one on the page. The screenshot
+*covers* a box taller than it is wide, so it is painted at the box's height
+times its own aspect ratio, far wider than the column: `Hero.astro` derives
+its `sizes` from that (and the box's bounds in `global.css`), and offers
+widths up to 1920 (a 1440x900 screen at 2x). Change the box, change both.
+
+Works: the eight featured works are editorial rows in the theatre band -- a
+large screenshot beside the text, sides alternating, two columns only from
+1024px (a long Japanese title needs the room) -- and below them the full index,
+the `WorksIndex` island (`client:idle`):
+
+- search (title + description) and three `FilterSelect` boxes (Platform,
+  Role, Via). Within a box values are alternatives (OR); boxes narrow each
+  other (AND); each option counts what choosing it would show against the
+  search and the *other* boxes. The rules live in `src/lib/works.ts`, shared
+  with its unit tests. Applied values show as removable chips; the status line
+  (`role="status"`) says "Showing n of m". A control that removes itself
+  hands focus on first, never to `<body>`: a chip to the next chip (the last
+  to the box it came from), "Clear filters" to the first box, the search's
+  clear button to the search field. No match shows "No projects match." and
+  a "Clear search and filters" button.
+- the search, the boxes, the view toggle and the status need script, so
+  without it they are hidden (`html:not(.js)`); every row still shows and
+  opens.
+- a link to a github.com repository reads "View on GitHub" (`ui.works.viewCode`,
+  `isCodeLink()` in `src/lib/works.ts`), everywhere else "Visit site".
+- list view (the default): every row is a native `<details>`, its summary the
+  row's columns on fixed tracks shared by every row (so they line up,
+  `tests/e2e/layout.spec.ts`), its body the screenshot, description and link.
+  It opens without script, and its lazy image loads only when opened.
+- grid view: cards with the screenshot, meta, description and link.
+- a phone shows 8 at a time with "Show more" (focus goes to the first new
+  item). The server renders all 40 and cannot know it is on a phone, so CSS
+  trims the first render to 8 and shows the button on a phone when script
+  runs (`.js .works-browser:not([data-batched])`); the island then batches
+  the same way. Trimming only after hydration collapsed the page under a
+  reader who had landed on a section below. Without script all 40 show.
+
+Method sets the steps beside the "comp sheet": the `method.wireframeProject`
+screenshot under one SVG of redlines in the screenshot's own 1200 x 667
+units -- guides and measurements (`data-step="read"`), component boxes and
+labels (`data-step="structure"`) -- for Phase 4 to draw step by step. On a
+wide screen the sheet is sticky beside the steps. The labels are sized in
+those units, so they scale with the sheet, but grow in units as the sheet
+narrows (`max(26px, calc(68.3px - 8.22cqi))`, the frame is the container): 13px
+painted on PC, never under ~11px on a phone. Each sits clear of every other
+label and dimension at every size (positions in `Method.astro` use `dy` in
+em for that; `tests/e2e/method.spec.ts`). Each step's one-word label
+sits above its `<h3>`, outside it and `aria-hidden`: the title already holds
+the word.
+
+Message runs the method sentence in three very faint rows behind its lines
+(`--t-ghost-faint`, aria-hidden). Journey hangs its stages on a rail: one
+continuous line drawn by the list (`.journey-list::before`), not by each
+stage, so it never breaks between them.
 
 Each chapter (not the hero) opens with `ChapterHead.astro`: a slate ("SC.03"),
 the real `<h2>` in the page's language, and the same word in the *other*
@@ -230,7 +285,8 @@ phrases with `word-break: auto-phrase` so 2015年 or ピクセル never split.
 Headings track at 0.04em. A heading never splits a katakana word where the
 word fits (`tests/e2e/i18n.spec.ts`); Japanese featured-work titles are sized
 to their card (container units) so ネクストレベルホールディングス fits from
-390px. Body copy may break inside a word: that is ordinary Japanese
+390px, and the Works index's row titles, which read as headings, are sized to
+their column the same way (an inner span measured against the outer). Body copy may break inside a word: that is ordinary Japanese
 typesetting. On a phone the Japanese hero catch reads across, one phrase per
 line, each phrase `nowrap` and sized to fit 360px.
 Display numbers use lining figures (Cormorant's default old-style figures read
@@ -288,12 +344,38 @@ in one island cannot reach another.
 - `components/header/Header.tsx`, `components/contact/ContactForm.tsx`,
   `components/common/tsx/{CookieBanner,ConsentSettingsButton,ConsentStore}` --
   the islands and their store.
-- `components/projects/FilterSelect.tsx` -- the multi-select filter box (Radix
-  Popover + an ARIA listbox), kept for the Phase 2 Works index; not yet on the
-  page. Radix comes from the single `radix-ui` package; there is no shadcn.
+- `components/works/WorksIndex.tsx` -- the Works index island;
+  `components/projects/FilterSelect.tsx` -- its multi-select filter box (Radix
+  Popover + an ARIA listbox; its words come in as `strings`). Radix comes from the single `radix-ui` package; there is no shadcn.
 - `images/signature.svg` -- an invented signature (never the owner's real
   one), three centre-line strokes in writing order, inlined in About so it can
   be drawn with stroke-dashoffset.
+
+### Images: astro:assets, nothing derived committed
+
+Project screenshots live in `src/images/projects/` (~3300px sources, build
+inputs only). `src/lib/images.ts` resolves a data path ("projects/moe.jpg") to
+its source, and astro:assets (sharp) writes AVIF + WebP at the widths each
+layout asks for, at `QUALITY` (55): `<Picture>` in Astro components,
+`imageSet()` for islands (srcsets passed as props). A cold build spends about
+a minute on images; Astro caches them in `node_modules/.astro`.
+
+- `<Picture>` and `getImage()` render a plain `src` for every format, at the
+  source's full size unless given a `width`, and write it to the build even
+  when nothing uses it (an AVIF `<source>` never does): ~600 KB a file. So
+  every call takes its `widths` and `width` from `pictureWidths()` /
+  `imageSet()`, which make the src the middle srcset width (a mid-width WebP
+  fallback, the same file as that entry). `tests/dist` fails on any image in
+  `_astro/` that no page, script or stylesheet names, and on any over 400 KB.
+- Never read a property of an image's metadata (`meta.width`, `meta.src`):
+  Astro's proxy marks the original as used on any read and copies it into the
+  build (~31 MB for all of them). Use `size(meta)`, which reads a clone.
+- Every file in `src/images/projects/` is bundled, and one no project uses is
+  copied as-is, so the folder holds exactly what `projectlist.json` names
+  (`tests/static/images.test.ts`). A screenshot for a project not yet listed
+  waits in `src/images/unlisted/`.
+- Every image has a described alt ("Screenshot of {title}", translated) and
+  width/height; only the hero's loads eagerly (`tests/e2e/works.spec.ts`).
 
 ### Path alias
 

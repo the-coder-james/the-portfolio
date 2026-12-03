@@ -118,7 +118,7 @@
     },
     "data.json": {
       "status": "draft",
-      "translatedKeys": 120
+      "translatedKeys": 134
     },
     "experience.json": {
       "status": "draft",
@@ -126,7 +126,7 @@
     },
     "method.json": {
       "status": "draft",
-      "translatedKeys": 19
+      "translatedKeys": 20
     },
     "projectlist.json": {
       "status": "draft",
@@ -800,6 +800,118 @@
       "en": "About",
       "ja": "私について",
       "issue": "Changed in phase 1 from プロフィール, which duplicated the first About sub-section's title (about.sections[0].label) directly beneath it."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.search",
+      "en": "Search projects",
+      "ja": "実績を検索",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.searchPlaceholder",
+      "en": "Title or description…",
+      "ja": "案件名・説明文",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.clearSearch",
+      "en": "Clear search",
+      "ja": "検索をクリア",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.allValues",
+      "en": "all",
+      "ja": "すべて",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.clearBox",
+      "en": "clear",
+      "ja": "解除",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.countOne",
+      "en": "{n} project",
+      "ja": "{n}件",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.showing",
+      "en": "Showing {shown} of {total}",
+      "ja": "{total}件中{shown}件を表示",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.filteredBy",
+      "en": "Filtered by",
+      "ja": "絞り込み中",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.removeFilter",
+      "en": "{name}: remove filter",
+      "ja": "{name}の絞り込みを外す",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.layout",
+      "en": "Layout",
+      "ja": "表示形式",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.screenshotAlt",
+      "en": "Screenshot of {title}",
+      "ja": "{title}のスクリーンショット",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
+    },
+    {
+      "file": "data.json",
+      "path": "hero.frameLabel",
+      "en": "Now showing",
+      "ja": "上映中",
+      "issue": "Added in phase 2: the caption over the hero's framed screenshot, a cinema marquee's 'now showing'. Check the register suits a portfolio."
+    },
+    {
+      "file": "method.json",
+      "path": "figureCaption",
+      "en": "Sakusys: the design comp, measured, structured and rebuilt.",
+      "ja": "SAKUSys：デザインカンプを計測し、構造を決め、組み上げる。",
+      "issue": "Added in phase 2: the caption of the Method chapter's redlined comp figure."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.viewCode",
+      "en": "View on GitHub",
+      "ja": "GitHubで見る",
+      "issue": "Added in phase 2 by the main agent (Works), after the translation pass: the link label when a project's link is a GitHub repository rather than a site (the-usage-monitor), instead of サイトを見る."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.reset",
+      "en": "Clear search and filters",
+      "ja": "検索と絞り込みを解除",
+      "issue": "Added in phase 2 by the main agent (Works index), after the translation pass: the button in the empty state that clears the search and every filter."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.works.empty",
+      "en": "No projects match.",
+      "ja": "該当する実績はありません。",
+      "issue": "Changed in phase 2 by the main agent, after the translation pass: was 条件に合う実績はありません。 (EN 'No projects match these filters.'). Made neutral because it also shows for a search with no filter. Check."
     }
   ]
 }

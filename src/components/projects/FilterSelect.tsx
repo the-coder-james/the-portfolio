@@ -9,12 +9,30 @@ export interface FilterOption {
   count: number;
 }
 
+/** The box's words, in the page's language. */
+export interface FilterSelectStrings {
+  /** Screen-reader lead-in before the facet name: "Filter by". */
+  filterBy: string;
+  /** After "+2": " more". */
+  more: string;
+  /** The value shown when nothing is chosen: "all". */
+  all: string;
+  /** The popover's clear button: "clear". */
+  clear: string;
+  /** An option's count for one project, "{n} project", and for any other number. */
+  countOne: string;
+  countMany: string;
+}
+
 interface FilterSelectProps {
-  /** The facet's name, printed in the box: "tag", "role", "via". */
+  /** The box's id, so the page can hand focus to it. */
+  id?: string;
+  /** The facet's name, printed in the box: "Platform", "Role", "Via". */
   label: string;
   options: FilterOption[];
   selected: string[];
   onChange: (next: string[]) => void;
+  strings: FilterSelectStrings;
 }
 
 /**
@@ -35,7 +53,7 @@ interface FilterSelectProps {
  * Radix Popover does the placement, the portal (so no section's clip or a
  * scroll region's mask can cut the list off) and dismissal on an outside click.
  */
-export function FilterSelect({ label, options, selected, onChange }: FilterSelectProps) {
+export function FilterSelect({ id, label, options, selected, onChange, strings: t }: FilterSelectProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
@@ -131,19 +149,20 @@ export function FilterSelect({ label, options, selected, onChange }: FilterSelec
     >
       <Popover.Trigger asChild>
         <button
+          id={id}
           type="button"
           // Overrides the Trigger's "dialog": what opens is a list of choices.
           aria-haspopup="listbox"
-          className="filter-select font-mono"
+          className="filter-select"
           data-active={active ? "true" : undefined}
         >
-          <span className="sr-only">Filter by </span>
+          <span className="sr-only">{t.filterBy} </span>
           <span className="filter-select-key">{label}:</span>
-          <span className="filter-select-value">{first ? first.name : "all"}</span>
+          <span className="filter-select-value">{first ? first.name : t.all}</span>
           {selected.length > 1 && (
             <span className="filter-select-more">
               +{selected.length - 1}
-              <span className="sr-only"> more</span>
+              <span className="sr-only"> {t.more}</span>
             </span>
           )}
           <ChevronDown size={13} aria-hidden="true" className="filter-select-caret" />
@@ -152,7 +171,7 @@ export function FilterSelect({ label, options, selected, onChange }: FilterSelec
 
       <Popover.Portal>
         <Popover.Content
-          className="filter-popover font-mono"
+          className="filter-popover"
           align="start"
           sideOffset={6}
           collisionPadding={12}
@@ -164,7 +183,7 @@ export function FilterSelect({ label, options, selected, onChange }: FilterSelec
           }}
         >
           <div className="filter-popover-head">
-            <span aria-hidden="true">// {label}</span>
+            <span aria-hidden="true">{label}</span>
             <button
               type="button"
               className="filter-popover-clear"
@@ -174,14 +193,14 @@ export function FilterSelect({ label, options, selected, onChange }: FilterSelec
               }}
               disabled={!active}
             >
-              clear<span className="sr-only"> {label} filter</span>
+              {t.clear}<span className="sr-only"> {label}</span>
             </button>
           </div>
           <ul
             ref={listRef}
             role="listbox"
             aria-multiselectable="true"
-            aria-label={`Filter by ${label}`}
+            aria-label={`${t.filterBy} ${label}`}
             aria-activedescendant={options.length ? optionId(activeIndex) : undefined}
             tabIndex={0}
             onKeyDown={onKeyDown}
@@ -207,7 +226,7 @@ export function FilterSelect({ label, options, selected, onChange }: FilterSelec
                 </span>
                 <span className="filter-option-name">{o.name}</span>
                 <span className="filter-option-count" aria-hidden="true">{o.count}</span>
-                <span className="sr-only">, {o.count} {o.count === 1 ? "project" : "projects"}</span>
+                <span className="sr-only">, {(o.count === 1 ? t.countOne : t.countMany).replace("{n}", String(o.count))}</span>
               </li>
             ))}
           </ul>

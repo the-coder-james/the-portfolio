@@ -6,7 +6,7 @@
 // QA_DIST="a,b" overrides the directories (used by the mutation checks).
 import { beforeAll, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import {
   glassInCss, islandNesting, langInfo, loadDist, missingPreloads, offBaseUrls, ogImage, sitemapUrls,
@@ -105,6 +105,20 @@ for (const dir of dirs) {
       expect(urls).toEqual(expect.arrayContaining([SITE, `${SITE}ja/`]));
       expect(urls.filter((u) => u.includes("404"))).toEqual([]);
       expect(d.notFound).toContain('<meta name="robots" content="noindex, follow">');
+    });
+
+    // P2-QA-08: <Picture> and getImage() render a src for every format, at
+    // full size (~3300px, ~600 KB) unless given a width, and write it whether
+    // or not the page uses it. src/lib/images.ts makes that src one of the
+    // srcset's widths, so every image file shipped is one a page can load.
+    it("ST-04 every image in _astro/ is referenced by a page, a script or the CSS, and none is over 400 KB", async () => {
+      const images = d.names.filter((n) => /\.(avif|webp|jpe?g|png)$/.test(n));
+      expect(images.length).toBeGreaterThan(0);
+      const scripts = await Promise.all(d.names.filter((n) => n.endsWith(".js")).map((n) => readFile(path.join(dir, "_astro", n), "utf8")));
+      const text = [d.html, d.htmlJa, d.notFound, d.css, ...scripts].join("\n");
+      expect(images.filter((n) => !text.includes(n))).toEqual([]);
+      const sizes = await Promise.all(images.map(async (n) => ({ n, kb: Math.round((await stat(path.join(dir, "_astro", n))).size / 1024) })));
+      expect(sizes.filter((x) => x.kb > 400)).toEqual([]);
     });
 
     it("ST-05 no gradient text, glass or glow ships", () => {
