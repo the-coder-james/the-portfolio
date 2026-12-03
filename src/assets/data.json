@@ -405,7 +405,14 @@
       "emailPlaceholder": "you@example.com",
       "message": "Message",
       "messagePlaceholder": "Tell me about your project…",
-      "submit": "Send message"
+      "submit": "Send message",
+      "sentTitle": "Your draft is ready",
+      "sentBody": "I've opened your mail app with the message filled in. Press send there and I'll reply within 24 hours. Nothing left this page on its own.",
+      "writeAnother": "Write another",
+      "emailDirect": "Email directly",
+      "subject": "Portfolio enquiry from {name}",
+      "someone": "someone",
+      "directLabel": "Or write directly"
     },
     "cookie": {
       "label": "Cookie consent",
@@ -418,6 +425,8 @@
     },
     "footer": {
       "rights": "All rights reserved"
-    }
+    },
+    "logoLabel": "JAMES, home",
+    "navLabel": "Primary"
   }
 }

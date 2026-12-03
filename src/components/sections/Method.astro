@@ -1,0 +1,40 @@
+---
+import ChapterHead from "@/components/sections/ChapterHead.astro"
+import type { Content } from "@/lib/content"
+import type { Lang } from "@/lib/i18n"
+
+/**
+ * Method: the four steps every project runs through. Later phases turn this
+ * into the "comp becomes code" scene; this markup stays its readable version.
+ */
+interface Props {
+  content: Content;
+  mirror: { lang: Lang; chapters: Content["chapters"] };
+}
+
+const { content, mirror } = Astro.props;
+const { method } = content;
+---
+
+<section id="method" class="chapter chapter-method" aria-labelledby="method-title" tabindex="-1">
+  <div class="wrap">
+    <ChapterHead chapter="method" title={content.chapters.method} ghost={mirror.chapters.method} ghostLang={mirror.lang} lede={method.lede} />
+    <p class="method-headline">{method.headline}</p>
+    <ol class="method-steps">
+      {method.steps.map((s) => (
+        <li class="method-step">
+          <p class="method-step-no" aria-hidden="true">{s.number}</p>
+          {/* The label is the step's one-word key; the title already says it
+              ("Read" / "Read the comp"), so it stays out of the heading and
+              out of the accessibility tree, or the name would read twice. */}
+          <p class="method-step-label" aria-hidden="true">{s.label}</p>
+          <h3 class="method-step-title">{s.title}</h3>
+          <p>{s.body}</p>
+          <ul class="tag-list">
+            {s.checks.map((c) => <li>{c}</li>)}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

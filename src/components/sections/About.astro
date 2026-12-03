@@ -1,0 +1,84 @@
+---
+import ChapterHead from "@/components/sections/ChapterHead.astro"
+import signatureSvg from "@/images/signature.svg?raw"
+import type { Content } from "@/lib/content"
+import type { Lang } from "@/lib/i18n"
+
+/**
+ * About: Profile, then Arsenal (the stacks and how he works). The same data as
+ * the previous site; Journey is its own chapter now. The portrait is gone --
+ * a "trace" photo will join the signature here once it exists.
+ */
+interface Props {
+  content: Content;
+  mirror: { lang: Lang; chapters: Content["chapters"] };
+}
+
+const { content, mirror } = Astro.props;
+const { about, user, skills, ui } = content.data;
+const [profile, arsenal] = about.sections;
+// The signature is inline so later phases can draw it stroke by stroke. Its
+// accessible name comes from the page's language.
+const signature = signatureSvg.replace(/aria-label="[^"]*"/, `aria-label="${ui.about.signatureAlt}"`);
+const groups = Object.entries(user.extraSkills);
+---
+
+<section id="about" class="chapter chapter-about" aria-labelledby="about-title" tabindex="-1">
+  <div class="wrap">
+    <ChapterHead chapter="about" title={content.chapters.about} ghost={mirror.chapters.about} ghostLang={mirror.lang} />
+
+    <section class="about-sub" aria-labelledby="about-profile-title">
+      <p class="about-sub-no" aria-hidden="true">01</p>
+      <h3 id="about-profile-title" class="about-sub-title">{profile.label}</h3>
+      <p class="about-sub-lede">{profile.lede}</p>
+      <div class="about-profile">
+        <div class="about-bio">
+          {about.bio.map((p) => <p>{p}</p>)}
+        </div>
+        <dl class="about-stats">
+          {about.stats.map((s) => (
+            <div class="about-stat">
+              <dt>{s.label}</dt>
+              <dd>{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div class="signature" set:html={signature} />
+    </section>
+
+    <section class="about-sub" aria-labelledby="about-arsenal-title">
+      <p class="about-sub-no" aria-hidden="true">02</p>
+      <h3 id="about-arsenal-title" class="about-sub-title">{arsenal.label}</h3>
+      <p class="about-sub-lede">{arsenal.lede}</p>
+      <ul class="stack-list">
+        {user.techstack.map((s) => (
+          <li class="stack">
+            <p class="stack-badge">{s.badge.label}</p>
+            <h4 class="stack-name">{s.name}</h4>
+            <p class="stack-desc">{s.description}</p>
+            <ul class="tag-list">
+              {s.tools.map((tool) => <li>{tool.title}</li>)}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <div class="extra-skills">
+        {groups.map(([, items]) => (
+          <ul class="tag-list">
+            {items.map((i) => <li>{i}</li>)}
+          </ul>
+        ))}
+      </div>
+      <ol class="mindset-list">
+        {skills.mindset.map((m, i) => (
+          <li class="mindset">
+            <p class="mindset-no" aria-hidden="true">{String(i + 1).padStart(2, "0")}</p>
+            <h4 class="mindset-title">{m.title}</h4>
+            <p>{m.desc}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </div>
+</section>

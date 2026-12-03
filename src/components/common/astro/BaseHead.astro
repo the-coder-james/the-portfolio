@@ -1,16 +1,23 @@
 ---
-import dataJson from "@/assets/data.json"
-import contactJson from "@/assets/contact.json"
+import { getContent } from "@/lib/content"
+import { HREFLANG, LANGS, OG_LOCALE, otherLang, routeFor, type Lang } from "@/lib/i18n"
 
 interface Props {
+  lang: Lang;
   title?: string;
   description?: string;
   /** Keep this page out of the index (the 404). */
   noindex?: boolean;
 }
 
-const { title, description, noindex } = Astro.props;
-const { seo, user } = dataJson;
+const { lang, title, description, noindex } = Astro.props;
+const { data, contact } = getContent(lang);
+const { seo, user } = data;
+// SEO keys the overlay does not translate (ogImage, the verification token)
+// come through from the English file by the overlay rules.
+
+/** The name as it reads in a sentence ("James"); nameDisplay is the logo's lowercase form. */
+const nameProper = user.nameDisplay.charAt(0).toUpperCase() + user.nameDisplay.slice(1);
 
 const pageTitle = title ? `${title} | ${seo.siteName}` : seo.title;
 const pageDesc = description ?? seo.description;
@@ -19,20 +26,30 @@ const pageDesc = description ?? seo.description;
  * Canonical and absolute URLs.
  *
  * `Astro.site` is the origin and `Astro.url.pathname` already carries the base
- * path, so joining them gives the real address. Canonical is emitted without a
- * trailing slash so /the-portfolio and /the-portfolio/ -- both reachable on
- * GitHub Pages -- resolve to one indexed URL instead of two.
+ * path, so joining them gives the real address. Both pages are directories
+ * (/the-portfolio/ and /the-portfolio/ja/), and GitHub Pages redirects the
+ * slashless form to them, so canonical, hreflang and the sitemap all name the
+ * address that is actually served: with the trailing slash.
  */
 const origin = Astro.site?.origin ?? "https://the-coder-james.github.io";
-const canonical = new URL(Astro.url.pathname.replace(/\/+$/, "") || "/", origin).href;
+const withSlash = (path: string) => (path.endsWith("/") || /\.[a-z0-9]+$/i.test(path) ? path : `${path}/`);
+const canonical = new URL(withSlash(Astro.url.pathname), origin).href;
+const absolute = (path: string) => new URL(withSlash(path), origin).href;
 const baseUrl = import.meta.env.BASE_URL;
 /** Join BASE_URL to a public/ file without doubling the slash between them. */
 const asset = (file: string) => `${baseUrl}${file}`.replace(/\/{2,}/g, "/");
 const faviconHref = asset("favicon.svg");
 const ogImage = new URL(asset(seo.ogImage), origin).href;
 
-const githubUrl = contactJson.find((c) => c.name === "Github")?.url;
-const sameAs = contactJson
+// Each language names the other as its alternate; x-default is English, the
+// version for a reader whose language is neither. Not on the 404, which is not
+// a translated page.
+const alternates = noindex ? [] : [
+  ...LANGS.map((l) => ({ hreflang: HREFLANG[l], href: absolute(routeFor(l)) })),
+  { hreflang: "x-default", href: absolute(routeFor("en")) },
+];
+
+const sameAs = contact
   .filter((c) => c.url && !c.url.startsWith("mailto:"))
   .map((c) => c.url);
 
@@ -58,7 +75,7 @@ const websiteSchema = {
   name: seo.siteName,
   url: canonical,
   description: pageDesc,
-  inLanguage: "en",
+  inLanguage: HREFLANG[lang],
   author: { "@type": "Person", name: user.nameDisplay },
 };
 ---
@@ -68,6 +85,7 @@ const websiteSchema = {
 <title>{pageTitle}</title>
 <meta name="description" content={pageDesc} />
 <link rel="canonical" href={canonical} />
+{alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
 
 <link rel="icon" type="image/svg+xml" href={faviconHref} />
 
@@ -77,9 +95,8 @@ const websiteSchema = {
 
 <meta name="author" content={user.nameDisplay} />
 <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large"} />
-<!-- Blueprint navy: the site's identity colour in browser chrome, and dark
-     enough to sit above either paper without clashing. -->
-<meta name="theme-color" content="#0f2b4c" />
+<!-- The paper colour: browser chrome continues the page instead of framing it. -->
+<meta name="theme-color" content="#f4f2ed" />
 
 <!-- Open Graph: what LinkedIn, Slack and Facebook read when the link is shared -->
 <meta property="og:type" content="website" />
@@ -87,11 +104,12 @@ const websiteSchema = {
 <meta property="og:title" content={pageTitle} />
 <meta property="og:description" content={pageDesc} />
 <meta property="og:url" content={canonical} />
-<meta property="og:locale" content={seo.locale} />
+<meta property="og:locale" content={OG_LOCALE[lang]} />
+<meta property="og:locale:alternate" content={OG_LOCALE[otherLang(lang)]} />
 <meta property="og:image" content={ogImage} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content={`${user.nameDisplay} — ${seo.jobTitle}`} />
+<meta property="og:image:alt" content={`${nameProper} — ${seo.jobTitle}`} />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={pageTitle} />

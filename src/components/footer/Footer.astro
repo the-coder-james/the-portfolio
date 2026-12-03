@@ -1,0 +1,23 @@
+---
+import { ConsentSettingsButton } from "@/components/common/tsx/ConsentSettingsButton"
+import type { Content } from "@/lib/content"
+
+/** Credits: the name, the cookie choice (withdrawable any time), the year. */
+interface Props {
+  content: Content;
+}
+
+const { content } = Astro.props;
+const { ui } = content.data;
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap site-footer-inner">
+    <p class="site-footer-name">JAMES</p>
+    <div class="site-footer-meta">
+      <ConsentSettingsButton client:idle label={ui.cookie.settings} />
+      <p>© {year} <span>{ui.footer.rights}</span></p>
+    </div>
+  </div>
+</footer>

@@ -1,22 +1,6 @@
 ---
 import "@/styles/global.css"
-import Layout from "@/layout/layout.astro"
-
-import { HeaderComponent } from "@/components/common/tsx/HeaderComponent"
-import MainvisualComponent from "@/components/mainvisual/MainvisualComponent.astro"
-import AboutComponent from "@/components/about/AboutComponent.astro"
-import ProjectsComponent from "@/components/projects/ProjectsComponent.astro"
-import ContactComponent from "@/components/contact/ContactComponent.astro"
-import FooterComponent from "@/components/footer/FooterComponent.astro"
+import Page from "@/components/page/Page.astro"
 ---
 
-<Layout>
-  <HeaderComponent client:load />
-  <main id="main" tabindex="-1">
-    <MainvisualComponent />
-    <AboutComponent />
-    <ProjectsComponent />
-    <ContactComponent />
-  </main>
-  <FooterComponent />
-</Layout>
+<Page lang="en" />

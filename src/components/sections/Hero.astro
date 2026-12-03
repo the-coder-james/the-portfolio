@@ -1,0 +1,57 @@
+---
+import type { Content } from "@/lib/content"
+import type { Lang } from "@/lib/i18n"
+
+/**
+ * The first view. The catch line is the page's <h1>.
+ *
+ * Japanese page: on PC the catch stands vertically (tategaki) in its own
+ * column on the right, one phrase per column, split after each 、 so no word
+ * is ever broken across columns; on a phone it reads across, one phrase per
+ * line, and no phrase ever breaks inside itself. English page: the Japanese
+ * catch stands beside the English one as a vertical decoration, the mirror of
+ * the ghost headings. The numbers are derived from the data (src/lib/content.ts).
+ */
+interface Props {
+  content: Content;
+  mirror: { lang: Lang; catch: string };
+}
+
+const { content, mirror } = Astro.props;
+const { hero } = content.data;
+const ja = content.lang === "ja";
+/** "デザインを、ピクセル単位で形に。" -> ["デザインを、", "ピクセル単位で形に。"] */
+const phrases = (s: string) => s.split(/(?<=、)/);
+---
+
+<section id="home" class:list={["hero", { "hero-ja": ja }]} aria-labelledby="home-title" tabindex="-1">
+  <div class="hero-inner wrap">
+    <div class="hero-copy">
+      <p class="hero-eyebrow">{hero.eyebrow}</p>
+      {!ja && <h1 id="home-title" class="hero-catch">{hero.catch}</h1>}
+      <p class="hero-lede">{hero.lede}</p>
+      <a class="btn-pill" href={hero.cta.href}>{hero.cta.label}</a>
+    </div>
+
+    {ja
+      ? (
+        <h1 id="home-title" class="hero-catch hero-catch-vertical">
+          {phrases(hero.catch).map((p) => <span>{p}</span>)}
+        </h1>
+      )
+      : (
+        <p class="hero-vertical" aria-hidden="true" lang={mirror.lang}>
+          {phrases(mirror.catch).map((p) => <span>{p}</span>)}
+        </p>
+      )}
+
+    <dl class="kpi-strip">
+      {content.kpis.map((k) => (
+        <div class="kpi">
+          <dt>{k.label}</dt>
+          <dd>{k.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>

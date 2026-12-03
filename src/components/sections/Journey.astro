@@ -1,0 +1,35 @@
+---
+import ChapterHead from "@/components/sections/ChapterHead.astro"
+import type { Content } from "@/lib/content"
+import type { Lang } from "@/lib/i18n"
+
+/** Journey: every stage of experience.json, oldest first. */
+interface Props {
+  content: Content;
+  mirror: { lang: Lang; chapters: Content["chapters"] };
+}
+
+const { content, mirror } = Astro.props;
+const lede = content.data.about.sections[2]?.lede;
+---
+
+<section id="journey" class="chapter chapter-journey" aria-labelledby="journey-title" tabindex="-1">
+  <div class="wrap">
+    <ChapterHead chapter="journey" title={content.chapters.journey} ghost={mirror.chapters.journey} ghostLang={mirror.lang} lede={lede} />
+    <ol class="journey-list">
+      {content.experience.map((e) => (
+        <li class="journey-stage">
+          <p class="journey-year">{e.year}</p>
+          <div class="journey-body">
+            <h3 class="journey-title">{e.title}</h3>
+            <p class="journey-company">{e.company}</p>
+            <p>{e.description}</p>
+            <ul class="tag-list">
+              {e.tags.map((t) => <li>{t}</li>)}
+            </ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
