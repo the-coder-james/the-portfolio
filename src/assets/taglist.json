@@ -1,15 +1,15 @@
 {
   "1": {
-    "name" : "Wordpress"
+    "name" : "WordPress"
   },
   "2": {
-    "name" : "Eccube"
+    "name" : "EC-CUBE"
   },
   "3" : {
     "name" : "Welcart"
   },
   "4" : {
-    "name" : "AstroJs"
+    "name" : "Astro"
   }
   ,
   "5" : {
@@ -17,7 +17,7 @@
   }
   ,
   "6" : {
-    "name" : "React native"
+    "name" : "React Native"
   },
   "7" : {
     "name" : "React"

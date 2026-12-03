@@ -61,8 +61,8 @@ test.describe("E2E-19 every island hydrates, below the fold included", () => {
       pending: [...document.querySelectorAll("astro-island[ssr]")].map((i) => i.getAttribute("component-url")),
       belowTheFold: document.querySelectorAll("#contact astro-island, footer astro-island").length,
     }));
-    // Header, contact form, cookie settings, cookie banner.
-    expect(r.islands).toBe(4);
+    // Header, Works index, contact form, cookie settings, cookie banner.
+    expect(r.islands).toBe(5);
     expect(r.pending).toEqual([]);
     // client:idle, never client:visible: they hydrate before the reader arrives.
     expect(r.belowTheFold).toBe(2);

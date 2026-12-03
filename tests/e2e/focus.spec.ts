@@ -219,7 +219,7 @@ test.describe("E2E-36 the contact form hands focus on", () => {
     await page.fill("#contact-message", "Hello");
     await page.focus("#contact-email");
     await page.keyboard.press("Enter");
-    const panel = page.getByRole("status");
+    const panel = page.locator("#contact").getByRole("status");
     await expect(panel).toContainText("Your draft is ready");
     await expect(panel).toBeFocused();
     await page.keyboard.press("Tab");

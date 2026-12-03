@@ -17,7 +17,8 @@ The site is being rebuilt as "Quiet Cinema": a Japanese landing-page-style portf
 ## Features
 
 - **Two languages:** English at the root, Japanese at `/ja/`, built from the same JSON (the Japanese files carry only translations). The language switch keeps your place on the page.
-- **Layout:** one scrolling page: first view, message, works, method, about, journey and contact. Each chapter heading shows the other language faintly behind it. The phone layout applies at 767px wide and below.
+- **Layout:** one scrolling page: first view, message, works, method, about, journey and contact.
+- **Works:** eight featured works, then every project, searchable and filterable by platform, role and who it was built for, as a list or a grid. Each chapter heading shows the other language faintly behind it. The phone layout applies at 767px wide and below.
 - **Analytics:**
   - Google Tag Manager loads only after the visitor accepts the cookie banner.
   - Consent can be withdrawn at any time from **Cookie settings** in the footer.
@@ -41,7 +42,6 @@ yarn dev        # http://localhost:4321/the-portfolio/
 | `yarn dev` | Start the dev server |
 | `yarn build` | Build the production site into `dist/` |
 | `yarn preview` | Serve the production build locally |
-| `yarn images` | Optimise the source images into `public/optimized/` |
 | `yarn og` | Regenerate the share image (`public/og-image.png`). Needs `yarn preview` running |
 
 ## Tests
@@ -96,8 +96,9 @@ Analytics are optional. They are on only when the `PUBLIC_GTM_ID` repository sec
 ```text
 src/
 ├── assets/        content (JSON)
-├── components/    page/, sections/ (Astro), header/ and contact/ islands
+├── components/    page/, sections/ (Astro); header/, works/, projects/ and contact/ islands
 ├── hooks/
+├── images/        project screenshots (sources; the build makes the AVIF/WebP)
 ├── layout/        the page shell: fonts, metadata, analytics consent
 ├── lib/           content.ts (content per language), i18n.ts
 ├── pages/         index.astro, ja/index.astro and 404.astro

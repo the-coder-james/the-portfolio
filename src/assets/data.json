@@ -320,7 +320,8 @@
       "label": "View works",
       "href": "#works"
     },
-    "scrollHint": "Scroll"
+    "scrollHint": "Scroll",
+    "frameLabel": "Now showing"
   },
   "message": {
     "eyebrow": "Message",
@@ -365,11 +366,12 @@
       "count": "{n} projects",
       "grid": "Grid view",
       "list": "List view",
-      "search": "Search projects by title",
+      "search": "Search projects",
       "filterBy": "Filter by",
       "more": "more",
       "clear": "Clear filters",
-      "empty": "No projects match these filters.",
+      "reset": "Clear search and filters",
+      "empty": "No projects match.",
       "filters": {
         "tags": "Platform",
         "role": "Role",
@@ -377,6 +379,7 @@
         "provider": "Via"
       },
       "visit": "Visit site",
+      "viewCode": "View on GitHub",
       "noLink": "No public link",
       "holdHint": "Tap and hold to see description",
       "showMore": "Show more",
@@ -385,7 +388,17 @@
         "role": "Role",
         "tech": "Stack",
         "via": "Via"
-      }
+      },
+      "searchPlaceholder": "Title or description…",
+      "clearSearch": "Clear search",
+      "allValues": "all",
+      "clearBox": "clear",
+      "countOne": "{n} project",
+      "showing": "Showing {shown} of {total}",
+      "filteredBy": "Filtered by",
+      "removeFilter": "{name}: remove filter",
+      "layout": "Layout",
+      "screenshotAlt": "Screenshot of {title}"
     },
     "about": {
       "signatureAlt": "James's signature",

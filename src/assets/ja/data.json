@@ -140,7 +140,8 @@
     "cta": {
       "label": "実績を見る"
     },
-    "scrollHint": "スクロール"
+    "scrollHint": "スクロール",
+    "frameLabel": "上映中"
   },
   "message": {
     "eyebrow": "メッセージ",
@@ -177,11 +178,11 @@
       "count": "{n}件",
       "grid": "グリッド表示",
       "list": "リスト表示",
-      "search": "案件名で検索",
       "filterBy": "絞り込み",
       "more": "ほか",
       "clear": "絞り込みを解除",
-      "empty": "条件に合う実績はありません。",
+      "reset": "検索と絞り込みを解除",
+      "empty": "該当する実績はありません。",
       "filters": {
         "tags": "プラットフォーム",
         "role": "担当",
@@ -189,6 +190,7 @@
         "provider": "経由"
       },
       "visit": "サイトを見る",
+      "viewCode": "GitHubで見る",
       "noLink": "公開リンクなし",
       "holdHint": "長押しで説明を表示",
       "showMore": "もっと見る",
@@ -197,7 +199,18 @@
         "role": "担当",
         "tech": "技術",
         "via": "経由"
-      }
+      },
+      "searchPlaceholder": "案件名・説明文",
+      "clearSearch": "検索をクリア",
+      "allValues": "すべて",
+      "clearBox": "解除",
+      "countOne": "{n}件",
+      "showing": "{total}件中{shown}件を表示",
+      "filteredBy": "絞り込み中",
+      "removeFilter": "{name}の絞り込みを外す",
+      "layout": "表示形式",
+      "screenshotAlt": "{title}のスクリーンショット",
+      "search": "実績を検索"
     },
     "about": {
       "signatureAlt": "ジェームズの署名",
