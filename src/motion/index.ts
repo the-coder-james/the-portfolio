@@ -17,7 +17,16 @@
  *   nothing is bound, Lenis stays off. Switching it on mid-visit reverts
  *   every reveal, scrub and trigger (gsap.matchMedia).
  *
- * `html[data-motion]` says which applies: "on", "reduced" or "late".
+ * `html[data-motion]` says which applies: "on", "reduced" or "late";
+ * `html[data-motion-ready]` that the scenes, reveals and scrubs are built
+ * (the e2e helpers' settle() waits for it: the pins move what is below them).
+ *
+ * The scenes (src/motion/scenes) are built first, in page order, then the
+ * reveals and scrubs, so every trigger is measured with the pins above it in
+ * place; the reader's place is kept across all of it (keepPlace). One context
+ * holds everything: crossing a breakpoint the scenes depend on, or switching
+ * reduced motion on, rebuilds or reverts the lot (reveals already played stay
+ * played), and the reader's place is kept across that too (holdPlace).
  */
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -25,6 +34,12 @@ import { bindScrubs, startTimecode } from "@/motion/ambient";
 import { keepFocusInView } from "@/motion/focus";
 import { bindReveals, countTexts, unbindReveals } from "@/motion/reveals";
 import { startSmoothScroll } from "@/motion/smooth";
+import { playComp, scrubComp } from "@/motion/scenes/comp";
+import { pullBack } from "@/motion/scenes/hero";
+import { playOpening } from "@/motion/scenes/opening";
+import { reel } from "@/motion/scenes/reel";
+import { SCENE_QUERY, holdPlace, keepPlace } from "@/motion/scenes/scene";
+import { rail, strip } from "@/motion/scenes/strip";
 
 export const MOTION_QUERY = "(prefers-reduced-motion: no-preference)";
 /** Smooth scrolling: PC width, a mouse or trackpad, and motion welcome. */
@@ -53,10 +68,52 @@ function refreshOnResize() {
   }).observe(document.body);
 }
 
+/** Where the comp sheet is sticky beside the steps (global.css, Method). */
+const STICKY_QUERY = "(min-width: 1024px)";
+
+const one = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
+
+/** Build every scene for the conditions that hold; returns their cleanups. */
+function bindScenes(scene: boolean, sticky: boolean): (() => void)[] {
+  const out: (() => void)[] = [];
+  const hero = one("#home");
+  if (hero && scene) out.push(pullBack(hero));
+  const reelEl = one('[data-scene="reel"]');
+  if (reelEl && scene) out.push(reel(reelEl));
+  const sheet = one('[data-scene="comp"]');
+  const steps = one(".method-steps");
+  if (sheet && steps) {
+    if (sticky) out.push(scrubComp(sheet, steps));
+    else playComp(sheet);
+  }
+  const stripEl = one('[data-scene="strip"]');
+  const list = stripEl?.querySelector<HTMLElement>(".journey-list");
+  if (stripEl && scene) out.push(strip(stripEl));
+  else if (list) rail(list);
+  return out;
+}
+
 export function startMotion() {
   const root = document.documentElement;
   const late = root.classList.contains("motion-off");
+  // The reader keeps their place when a media change tears the scenes down
+  // or builds them (a breakpoint crossed, reduced motion switched on), as
+  // keepPlace() keeps it for every other change of layout. Measured at
+  // gsap's matchMediaInit, which must be heard before ScrollTrigger's own
+  // (it reverts every pin at once): so this listener is added before the
+  // plugin is registered. Put back once the triggers are re-measured
+  // ("matchMedia", after ScrollTrigger's refresh).
+  // (gsap core's media events: public on the object, as ScrollTrigger uses
+  // them, but not in its types.)
+  const media = gsap as unknown as { addEventListener(type: string, fn: () => void): void };
+  let held: (() => void) | null = null;
+  media.addEventListener("matchMediaInit", () => (held ??= holdPlace()));
   gsap.registerPlugin(ScrollTrigger);
+  media.addEventListener("matchMedia", () => {
+    const restore = held;
+    held = null;
+    restore?.();
+  });
   ScrollTrigger.config({ ignoreMobileResize: true });
 
   startTimecode();
@@ -66,22 +123,42 @@ export function startMotion() {
   keepFocusInView();
 
   const mm = gsap.matchMedia();
-  mm.add({ motion: MOTION_QUERY, reduce: `not all and ${MOTION_QUERY}` }, (ctx) => {
-    const motion = !!ctx.conditions?.motion;
+  const conditions = {
+    motion: MOTION_QUERY,
+    reduce: `not all and ${MOTION_QUERY}`,
+    scene: SCENE_QUERY,
+    sticky: STICKY_QUERY,
+  };
+  mm.add(conditions, (ctx) => {
+    const { motion, scene, sticky } = (ctx.conditions ?? {}) as Record<keyof typeof conditions, boolean>;
     root.dataset.motion = !motion ? "reduced" : late ? "late" : "on";
-    if (!motion || late) return;
+    if (!motion || late) {
+      // The opening never outlives the motion that plays it.
+      root.classList.remove("is-opening");
+      return;
+    }
 
     const texts = countTexts();
     let alive = true;
-    fontsSettled().then(() => {
-      if (!alive) return;
-      ctx.add(() => {
-        bindReveals();
-        bindScrubs();
+    let cleanups: (() => void)[] = [];
+    playOpening()
+      .then(fontsSettled)
+      .then(() => {
+        if (!alive) return;
+        ctx.add(() =>
+          keepPlace(() => {
+            cleanups = bindScenes(scene, sticky);
+            bindReveals();
+            bindScrubs();
+            ScrollTrigger.sort();
+          }),
+        );
+        root.dataset.motionReady = "";
       });
-    });
     return () => {
       alive = false;
+      delete root.dataset.motionReady;
+      cleanups.forEach((c) => c());
       unbindReveals(texts);
     };
   });

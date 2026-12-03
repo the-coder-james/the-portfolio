@@ -12,9 +12,12 @@ import { displayReveal, type Lang } from "@/lib/i18n"
  *
  * The overlay is one SVG in the screenshot's own coordinates (1200 x 667),
  * every stroke a path or a rect, grouped by the step that draws it
- * (data-step="read" / "structure"), so Phase 4 can draw it step by step as the
- * reader scrolls. Here it is the finished sheet. On PC the sheet stays in view
- * (sticky) while the steps pass.
+ * (data-step="read" / "structure"), and src/motion/scenes/comp.ts plays it
+ * comp-to-code: the redlines draw (read), the components are boxed
+ * (structure), the screenshot fills in region by region (build), the lines
+ * fall back and the checked widths appear (verify) -- scrubbed by the steps
+ * beside it where the sheet is sticky (PC), played once on arrival elsewhere.
+ * As served, it is the finished sheet.
  */
 interface Props {
   content: Content;
@@ -51,7 +54,7 @@ const components = [
     <p class="method-headline" data-reveal={displayReveal(content.lang)}>{method.headline}</p>
 
     <div class="method-layout">
-      <figure class="comp-sheet">
+      <figure class="comp-sheet" data-scene="comp">
         <div class="comp-sheet-frame">
           <Picture
             src={image}
@@ -85,7 +88,16 @@ const components = [
             </g>
           </svg>
         </div>
-        <figcaption class="comp-sheet-caption">{method.figureCaption}</figcaption>
+        <div class="comp-sheet-foot">
+          <figcaption class="comp-sheet-caption">{method.figureCaption}</figcaption>
+          {/* Step 04: the widths the build was checked at. */}
+          <p class="comp-verify" data-step="verify">
+            <span class="comp-verify-label">{method.verify.label}</span>
+            {method.verify.widths.map((w) => (
+              <span class="comp-verify-width"><span aria-hidden="true">✓</span> {w}<span class="comp-verify-unit">{method.verify.unit}</span></span>
+            ))}
+          </p>
+        </div>
       </figure>
 
       <ol class="method-steps">

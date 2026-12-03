@@ -87,7 +87,11 @@ const websiteSchema = {
 <link rel="canonical" href={canonical} />
 {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
 
+{/* The mark (the signature's J). The SVG wherever it is supported; the PNGs
+    for the rest and the iOS home screen (npm run icons regenerates them). */}
 <link rel="icon" type="image/svg+xml" href={faviconHref} />
+<link rel="icon" type="image/png" sizes="32x32" href={asset("favicon-32.png")} />
+<link rel="apple-touch-icon" href={asset("apple-touch-icon.png")} />
 
 {seo.googleSiteVerification && (
   <meta name="google-site-verification" content={seo.googleSiteVerification} />

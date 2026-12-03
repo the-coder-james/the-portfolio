@@ -75,25 +75,34 @@ export const strokesOf = (el: Element) => [...el.querySelectorAll<SVGGeometryEle
  * hide it: a round linecap paints even a dash of no length, so every stroke
  * waiting its turn showed a dot where it starts -- and the closing dot, a
  * stroke of three units, showed whole for the entire draw.
+ *
+ * `data-draw="sketch"` (the hero's storyboard, two dozen strokes): the strokes
+ * overlap, a designer sketching rather than a pen signing, so the whole
+ * drawing takes under two seconds; its labels (<text>) settle in last.
+ * `speed` scales a signature's pace (the opening signs in under a second).
  */
-export function draw(el: Element) {
+export function draw(el: Element, { speed = 1 }: { speed?: number } = {}) {
   const tl = gsap.timeline();
   const strokes = strokesOf(el);
+  const labels = [...el.querySelectorAll("text")];
+  const sketch = (el as HTMLElement).dataset.draw === "sketch";
   gsap.set(strokes, { visibility: "hidden" });
+  if (labels.length) gsap.set(labels, { opacity: 0 });
   tl.set(el, { opacity: 1 });
   let at = 0;
   for (const s of strokes) {
     const len = s.getTotalLength();
-    const duration = gsap.utils.clamp(0.12, 1.8, len / 500);
+    const duration = sketch ? gsap.utils.clamp(0.25, 0.8, len / 700) : gsap.utils.clamp(0.12, 1.8, len / 500) / speed;
     tl.set(s, { visibility: "visible" }, at);
     tl.fromTo(
       s,
       { strokeDasharray: `${len} ${len + 1}`, strokeDashoffset: len },
-      { strokeDashoffset: 0, duration, ease: "power1.inOut", immediateRender: true },
+      { strokeDashoffset: 0, duration, ease: sketch ? "power2.out" : "power1.inOut", immediateRender: true },
       at,
     );
-    at += duration + 0.15;
+    at += sketch ? 0.04 : duration + 0.15 / speed;
   }
+  if (labels.length) tl.to(labels, { opacity: 1, duration: 0.4, stagger: 0.08, ease: "power1.out" }, ">-0.2");
   return tl;
 }
 
@@ -142,6 +151,6 @@ export function count(el: Element) {
   });
 }
 
-export const PRIMITIVE: Record<Primitive, (el: Element) => gsap.core.Animation> = { rise, ink, wipe, draw, count };
+export const PRIMITIVE: Record<Primitive, (el: Element) => gsap.core.Animation> = { rise, ink, wipe, draw: (el) => draw(el), count };
 
 export const isPrimitive = (name: string | undefined): name is Primitive => !!name && (PRIMITIVES as readonly string[]).includes(name);

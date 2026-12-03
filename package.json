@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "og": "node scripts/make-og-image.mjs",
+    "icons": "node scripts/make-icons.mjs",
     "check:types": "astro check --minimumFailingSeverity warning",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:source": "node scripts/check-source.mjs --report-unused",

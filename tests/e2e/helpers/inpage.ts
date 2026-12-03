@@ -111,6 +111,10 @@ function install() {
       const r = el.getBoundingClientRect();
       if (r.width <= 1 || r.height <= 1) continue;
       if (getComputedStyle(el).visibility === "hidden") continue;
+      // Fully transparent is not shown: a scene's part that has not played
+      // yet at this scroll (Method's checked widths before step 04). A reveal
+      // stuck at its start is caught by motion.spec MO-01, not here.
+      if (opacity(el) < 0.01) continue;
       out.add(el);
     }
     return [...out];

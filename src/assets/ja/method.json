@@ -47,5 +47,9 @@
       ]
     }
   ],
-  "figureCaption": "SAKUSys：デザインカンプを計測し、構造を決め、組み上げる。"
+  "figureCaption": "SAKUSys：デザインカンプを計測し、構造を決め、組み上げる。",
+  "verify": {
+    "label": "確認した画面幅",
+    "unit": "px"
+  }
 }

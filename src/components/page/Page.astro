@@ -11,6 +11,7 @@ import Contact from "@/components/sections/Contact.astro"
 import Footer from "@/components/footer/Footer.astro"
 import { CHAPTERS, getContent, getMirror } from "@/lib/content"
 import { HREFLANG, LANG_SHORT, otherLang, routeFor, type Lang } from "@/lib/i18n"
+import signature from "@/images/signature.svg?raw"
 
 /**
  * The one scrolling page, in either language. The sections are plain Astro
@@ -34,6 +35,8 @@ const headerProps = {
   sections: [...CHAPTERS],
   links: nav,
   cta: { label: ui.cta.works, href: "#works" },
+  // Past the first view the reader has seen the work: the pill asks for contact.
+  ctaLater: { label: ui.cta.contact, href: "#contact" },
   switchTo: {
     href: routeFor(other),
     short: LANG_SHORT[other],
@@ -47,6 +50,19 @@ const headerProps = {
 ---
 
 <Layout lang={lang}>
+  {/* The opening title card: two ink bars hold a 2.39:1 slit, the signature
+      signs itself, the bars open (src/motion/scenes/opening.ts). It shows only while
+      html.is-opening is set, which the inline head script in layout.astro sets
+      for a first visit this session with script and motion welcome, landing
+      at the top; decoration, so aria-hidden, and it never takes a click. */}
+  <div class="opening" aria-hidden="true">
+    <div class="opening-bar opening-bar-top"></div>
+    <div class="opening-slit">
+      <div class="opening-mark" set:html={signature.replace(/\s(?:role|aria-label)="[^"]*"/g, "")} />
+      <p class="opening-since">{ui.opening.since.replace("{year}", String(content.data.user.since))}</p>
+    </div>
+    <div class="opening-bar opening-bar-bottom"></div>
+  </div>
   <Header client:load {...headerProps} />
   <main id="main" tabindex="-1">
     <Hero content={content} mirror={mirror} />

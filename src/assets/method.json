@@ -56,5 +56,14 @@
       ]
     }
   ],
-  "figureCaption": "Sakusys: the design comp, measured, structured and rebuilt."
+  "figureCaption": "Sakusys: the design comp, measured, structured and rebuilt.",
+  "verify": {
+    "label": "Checked at",
+    "unit": "px",
+    "widths": [
+      1440,
+      768,
+      390
+    ]
+  }
 }

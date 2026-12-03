@@ -879,13 +879,6 @@
       "issue": "Added in phase 2 by the main agent (Works index), after the translation pass."
     },
     {
-      "file": "data.json",
-      "path": "hero.frameLabel",
-      "en": "Now showing",
-      "ja": "上映中",
-      "issue": "Added in phase 2: the caption over the hero's framed screenshot, a cinema marquee's 'now showing'. Check the register suits a portfolio."
-    },
-    {
       "file": "method.json",
       "path": "figureCaption",
       "en": "Sakusys: the design comp, measured, structured and rebuilt.",
@@ -912,6 +905,34 @@
       "en": "No projects match.",
       "ja": "該当する実績はありません。",
       "issue": "Changed in phase 2 by the main agent, after the translation pass: was 条件に合う実績はありません。 (EN 'No projects match these filters.'). Made neutral because it also shows for a search with no filter. Check."
+    },
+    {
+      "file": "method.json",
+      "path": "verify.label",
+      "en": "Checked at",
+      "ja": "確認した画面幅",
+      "issue": "Added in phase 4 by the main agent, after the translation pass: the label of the Verify step's check under the comp sheet, followed by the screen widths checked (1440 / 768 / 390 px). Check."
+    },
+    {
+      "file": "data.json",
+      "path": "ui.opening.since",
+      "en": "since {year}",
+      "ja": "(not translated)",
+      "issue": "Added in phase 4: the opening title card reads 'JAMES / since 2015' on both pages, set in Latin like the logo. Left untranslated on purpose; add a Japanese string here only if the card should read in Japanese."
+    },
+    {
+      "file": "data.json",
+      "path": "hero.frame.label",
+      "en": "Storyboard",
+      "ja": "絵コンテ",
+      "issue": "Changed in phase 4 by the main agent: the hero frame no longer shows a project ('Now showing' / 上映中 is gone). It now holds a drawn storyboard of a page, captioned like a film's: label, title, and the canvas size (1440 × 900, not translated). 絵コンテ is the film term; check it reads naturally here."
+    },
+    {
+      "file": "data.json",
+      "path": "hero.frame.title",
+      "en": "From comp to code",
+      "ja": "カンプから実装へ",
+      "issue": "Added in phase 4 by the main agent, after the translation pass: the storyboard's title, the page's claim in four words. Check."
     }
   ]
 }
