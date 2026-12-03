@@ -21,6 +21,14 @@ interface Props {
 const { content, mirror } = Astro.props;
 const t = content.data.ui.works;
 const alt = (p: Project) => t.screenshotAlt.replace("{title}", p.title);
+/**
+ * A featured screenshot's width on screen: beside the text in the PC reel;
+ * the full column in the 768-1023px editorial rows; on a phone, a rail frame
+ * -- 86% of the screen less its gutters (20px a side to 400px, a little
+ * over-asked above), not the whole screen, which fetched the next width up
+ * (P5-QA-09).
+ */
+const FEATURED_SIZES = "(min-width: 1024px) 56vw, (min-width: 768px) 100vw, calc(86vw - 34px)";
 const meta = (p: Project) => [p.year, p.role, p.tech, p.provider];
 /**
  * A title's longest katakana run (ホールディングス: 8), or undefined: the reel
@@ -53,7 +61,7 @@ const featuredImages = await Promise.all(content.featured.map((p) => projectImag
 
 const strings = {
   search: t.search, searchPlaceholder: t.searchPlaceholder, clearSearch: t.clearSearch,
-  filterBy: t.filterBy, more: t.more, allValues: t.allValues, clearBox: t.clearBox, clear: t.clear,
+  filterBy: t.filterBy, more: t.more, allValues: t.allValues, clearBox: t.clearBox, done: t.done, clear: t.clear,
   countOne: t.countOne, count: t.count, showing: t.showing, filteredBy: t.filteredBy,
   removeFilter: t.removeFilter, layout: t.layout, list: t.list, grid: t.grid, empty: t.empty, reset: t.reset,
   visit: t.visit, viewCode: t.viewCode, noLink: t.noLink, showMore: t.showMore,
@@ -88,7 +96,7 @@ const strings = {
                     fallbackFormat="webp"
                     quality={QUALITY}
                     {...pictureWidths(featuredImages[i], [640, 960, 1280])}
-                    sizes="(min-width: 1024px) 56vw, 100vw"
+                    sizes={FEATURED_SIZES}
                     loading="lazy"
                   />
                 </figure>
@@ -115,6 +123,11 @@ const strings = {
           ))}
         </ol>
         <div class="reel-progress" aria-hidden="true"><span></span></div>
+        {/* A phone's rail: one dot per frame, the one in view marked
+            (src/ui/featured-rail.ts). Decoration, like the counter. */}
+        <ol class="rail-dots" aria-hidden="true">
+          {content.featured.map(() => <li />)}
+        </ol>
       </div>
     </div>
   </div>
@@ -127,3 +140,8 @@ const strings = {
     <WorksIndex client:idle items={items} facets={content.facets} strings={strings} />
   </div>
 </section>
+
+<script>
+  import { featuredRail } from "@/ui/featured-rail";
+  featuredRail();
+</script>

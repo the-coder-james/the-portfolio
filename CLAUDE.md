@@ -51,7 +51,8 @@ The site is being rebuilt in phases, one commit per phase, on stacked
 - Phase 4 (done): the cinematic scenes -- the opening, the hero's storyboard
   and pull-back, the Works reel, Method's comp-to-code, the Journey strip,
   the header's pill swap and chapter rail (see Scenes).
-- Phase 5: separate SP variants for Hero, Works and Method; the SP bottom bar.
+- Phase 5 (done): the phone -- the featured rail, the filter sheet, the bottom
+  bar, the curtain menu, Method's sticky sheet (see "On a phone").
 - Phase 6: QA; Phase 7: OG images, README, ship.
 
 The design brief behind every choice: quiet confidence; a bilingual page for
@@ -113,7 +114,8 @@ Japanese one to a browser that prefers Japanese (`.ja-hint`), never forces it.
 Seven sibling `<section>`s inside `<main>`, ids in `CHAPTERS`
 (`src/lib/content.ts`): `home`, `message`, `works`, `method`, `about`,
 `journey`, `contact`. The page is the only vertical scroller; nothing in a
-section is clipped or scrolled inside a box of its own
+section is clipped or scrolled inside a box of its own (the one sideways
+scroller is the phone's featured rail, below)
 (`tests/e2e/layout.spec.ts` checks every section at a dozen sizes in both
 languages). The hero is one screen: on PC its spacing, catch, frame and KPI
 numbers are bounded by the screen's height (`svh`) too, so the KPI strip is
@@ -225,6 +227,74 @@ the history entry and the focus start point. The header adds:
   the top and scrolls away, and `--nav-h` is 0 there), since nothing measures
   it.
 
+### On a phone (767px and below)
+
+The same markup as on PC, laid out for a thumb -- CSS (`global.css`, "Phone")
+and small scripts, never a hidden second copy of a section (the plan's
+separate `*.sp.tsx` islands were not needed once the scenes were plain GSAP
+over shared markup):
+
+- **Featured works: a rail** (`.reel .featured-list`), one frame a swipe
+  (CSS scroll-snap, `scroll-snap-stop: always`, so a hard flick never skips a
+  frame; no library), the next frame peeking. The page's one box that
+  scrolls on its own, and only sideways: frames are as tall as their content
+  (`align-content: start`, or a short frame's words fall under its
+  screenshot) and `overflow-y: hidden` never cuts anything. The counter
+  ("03 / 08") and dots follow the swipe (`src/ui/featured-rail.ts`, an
+  IntersectionObserver in the rail; phone only, as the PC reel owns the
+  counter); without script they are hidden and the rail still swipes. A frame
+  the keyboard enters (`:focus-visible` only: a tap must not move the rail
+  under the finger) is scrolled whole into the rail, snapped, and the counter
+  moves at once -- the browser leaves a *partly* visible link (the peeking
+  frame's) where it is, cut off at the edge. Sideways only: the page's
+  vertical placement stays with the browser and `src/motion/focus.ts`. The
+  screenshots' `sizes` say what a frame is (`calc(86vw - 34px)`), not 100vw.
+  A Japanese title with katakana is never larger than its longest katakana
+  run fits (`--kana-run`, no 1.125rem floor), so ネクストレベルホールディングス
+  stays whole from 320px (~15px there).
+- **Filters: a sheet** from the foot of the screen (`FilterSelect`'s `sheet`,
+  set by WorksIndex on a phone): a modal Radix popover pinned to the foot by
+  CSS (its wrapper's inline transform overridden), the page dimmed behind it,
+  a Done button. The backdrop is a sibling of the Portal, never inside it:
+  Radix's Portal takes exactly one child, and a second one threw and
+  unmounted the whole index.
+- **The bottom bar** (in `Header.tsx`, since it shares the scroll-spy and the
+  pill swap): the call to action and back-to-top, under the thumb. A React
+  portal mounts it at the end of `<body>` after hydration, so it comes last
+  in the tab and reading order (after `main` and the footer), as it is last
+  on the screen -- still the Header island's own state, no island nested; the
+  server's HTML has no bar (it never shows without script). It comes in past
+  60% of the first screen *and* once the scroll-spy has left the hero (so it
+  never arrives still offering the first view's call), and stands aside
+  (inert) for the open menu, a form field with the keyboard up, and the
+  consent banner. In the section its call points at (Contact) the call stands
+  down (`data-here`: hidden, keeping its place, so back-to-top does not
+  move). While it shows it sets `--bar-h`. Outside the phone it is
+  `display: none` -- unstyled, it sat in the page's flow and pushed every
+  section down 44px.
+- **The menu: a curtain** -- the whole screen under the bar, drawn down from
+  the top as it opens, the chapters numbered like their slates (`.nav-no`,
+  `aria-hidden`, so the link's name is the chapter's). The consent banner
+  stays above it and answerable (it is never made inert), so the curtain pads
+  its foot by `--banner-h` (or the home indicator): its own scroll brings the
+  last link clear, and a focused link scrolls clear by its margin.
+- **Method**: on a narrow screen the comp sheet sticks under the header and
+  the steps scrub it, as on PC, only where a whole step fits between the
+  sheet and the bottom bar; elsewhere it plays once. The sheet grows with the
+  width, so the height needed does too: 750px tall up to 479px wide, 920px
+  to 899px, 1020px to 1023px (the most each band needs, both languages).
+  `STICKY_QUERY` in `src/motion/index.ts` and the CSS must agree
+  (`tests/static/source.test.ts` compares them; `tests/e2e/scenes.spec.ts`
+  sweeps the sizes). While sticky, step 04's checked widths are a stamp over
+  the screenshot's foot, not a row of blank paper under the caption.
+- **Edge to edge**: the viewport meta has `viewport-fit=cover`, so the page
+  keeps clear of a notch and the home indicator itself: `--gutter` is at
+  least the side safe-area inset + 8px (so everything in the gutter, the
+  header and bar included, clears a landscape notch), the header pads its top
+  by the top inset (and `--nav-h` counts to its bar's foot), and the bar, the
+  filter sheet, the curtain, the consent banner and the footer pad their foot
+  by the bottom inset. `tests/e2e/sp.spec.ts` emulates the insets over CDP.
+
 On PC the header bar is one row at every width in both languages: logo,
 links and CTA never wrap inside themselves, the nav never takes a second row,
 and 768-1023px tightens the gaps so the longer Japanese labels fit at 768
@@ -236,8 +306,9 @@ Layout rules that are easy to break:
   fixed header, so `html` has **no scroll-padding**. Focusable *controls* carry
   `scroll-margin-top` (SC 2.4.11) -- never sections: they have `tabindex="-1"`
   as link targets, and a margin there lands every section a header-height low.
-  Controls also carry `scroll-margin-bottom` of `--banner-h`, the part of the
-  screen the consent banner covers while it shows (see Analytics).
+  Controls also carry `scroll-margin-bottom` of `--banner-h` + `--bar-h`, the
+  parts of the screen the consent banner and the phone's bottom bar cover
+  while they show (see Analytics, and "On a phone").
 - Sections are `overflow-x: clip` and nothing else. Never `overflow: hidden`
   on a section: it makes a scroll container, which breaks the sticky and
   scroll-driven scenes later phases add.
@@ -253,7 +324,8 @@ depth at 1. If you restructure the page, check `dist/index.html` and
 
 - **Never use `client:visible`.** Islands must be hydrated before the reader
   reaches them. Use `client:idle` below the fold, `client:load` for the header.
-  (`client:media` is fine: Phase 5 uses it for the PC/SP variants.)
+  (`client:media` is fine, though nothing needs it: the phone's layouts are
+  CSS and small scripts over the same markup, never a second copy.)
 - Anything shown at a motion start value is marked `data-reveal` (or
   `data-scrub`) and gets its start state from the scoped rules in the Motion
   block of `global.css` -- never from a plain rule (see Motion).
@@ -465,9 +537,11 @@ Japanese text: `line-break: strict` (kinsoku), and display copy breaks between
 phrases with `word-break: auto-phrase` so 2015年 or ピクセル never split.
 Headings track at 0.04em. A heading never splits a katakana word where the
 word fits (`tests/e2e/i18n.spec.ts`); Japanese featured-work titles are sized
-to their card (container units) so ネクストレベルホールディングス fits from
-390px, and the Works index's row titles, which read as headings, are sized to
-their column the same way (an inner span measured against the outer). Body copy may break inside a word: that is ordinary Japanese
+to their card (container units, and by their longest katakana run) so
+ネクストレベルホールディングス fits from 320px, and the Works index's row titles, which read as headings, are sized to
+their column the same way (an inner span measured against the outer), from
+360px: at 320 that column is ~180px and the word would need ~11px, so there
+it keeps its 14px floor and breaks. Body copy may break inside a word: that is ordinary Japanese
 typesetting. On a phone the Japanese hero catch reads across, one phrase per
 line, each phrase `nowrap` and sized to fit 360px.
 Display numbers use lining figures (Cormorant's default old-style figures read

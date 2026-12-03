@@ -47,7 +47,12 @@ const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorant
 <html lang={LANG_TAG[lang]}>
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {/* viewport-fit=cover: the page is laid edge to edge, under a notch and
+        the home indicator, and keeps what matters clear of them itself (the
+        safe-area insets in global.css: the gutter, the header, the phone's
+        bar, sheet and menu, the consent banner). Without it the insets read
+        0 and that padding did nothing. */}
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     {/* Marks that script runs, before first paint, so CSS can keep things
         that need script (the phone menu's closed state, the reveals' start
         states) from hiding content when it does not. is:inline keeps Astro

@@ -27,6 +27,7 @@ export interface WorksIndexStrings {
   more: string;
   allValues: string;
   clearBox: string;
+  done: string;
   clear: string;
   countOne: string;
   count: string;
@@ -153,7 +154,7 @@ export function WorksIndex({ items, facets, strings: t }: Props) {
   };
 
   const selectStrings: FilterSelectStrings = {
-    filterBy: t.filterBy, more: t.more, all: t.allValues, clear: t.clearBox, countOne: t.countOne, countMany: t.count,
+    filterBy: t.filterBy, more: t.more, all: t.allValues, clear: t.clearBox, done: t.done, countOne: t.countOne, countMany: t.count,
   };
 
   const link = (p: WorkItem) =>
@@ -196,6 +197,7 @@ export function WorksIndex({ items, facets, strings: t }: Props) {
               selected={selected[f]}
               onChange={(ids) => setFacet(f, ids)}
               strings={selectStrings}
+              sheet={isSP}
             />
           ))}
         </div>

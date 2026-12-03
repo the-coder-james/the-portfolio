@@ -19,6 +19,8 @@ export interface FilterSelectStrings {
   all: string;
   /** The popover's clear button: "clear". */
   clear: string;
+  /** The sheet's close button (phone): "Done". */
+  done: string;
   /** An option's count for one project, "{n} project", and for any other number. */
   countOne: string;
   countMany: string;
@@ -33,6 +35,12 @@ interface FilterSelectProps {
   selected: string[];
   onChange: (next: string[]) => void;
   strings: FilterSelectStrings;
+  /**
+   * Open as a sheet from the foot of the screen (a phone) rather than a
+   * popover under the box: a list a thumb can reach, the page dimmed behind
+   * it, modal until Done (or Escape, or a tap outside).
+   */
+  sheet?: boolean;
 }
 
 /**
@@ -53,7 +61,7 @@ interface FilterSelectProps {
  * Radix Popover does the placement, the portal (so no section's clip or a
  * scroll region's mask can cut the list off) and dismissal on an outside click.
  */
-export function FilterSelect({ id, label, options, selected, onChange, strings: t }: FilterSelectProps) {
+export function FilterSelect({ id, label, options, selected, onChange, strings: t, sheet = false }: FilterSelectProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
@@ -139,6 +147,8 @@ export function FilterSelect({ id, label, options, selected, onChange, strings: 
 
   return (
     <Popover.Root
+      // A sheet is modal: the page behind it takes no pointer and no focus.
+      modal={sheet}
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -169,9 +179,15 @@ export function FilterSelect({ id, label, options, selected, onChange, strings: 
         </button>
       </Popover.Trigger>
 
+      {/* The page dimmed behind the sheet; a tap on it is a tap outside, which
+          Radix already answers by closing. Outside the Portal: its Slot takes
+          exactly one child, and a second one threw and unmounted the whole
+          index. Fixed, it needs no portal. */}
+      {sheet && open && <div className="filter-sheet-backdrop" aria-hidden="true" />}
+
       <Popover.Portal>
         <Popover.Content
-          className="filter-popover"
+          className={sheet ? "filter-popover is-sheet" : "filter-popover"}
           align="start"
           sideOffset={6}
           collisionPadding={12}
@@ -195,6 +211,11 @@ export function FilterSelect({ id, label, options, selected, onChange, strings: 
             >
               {t.clear}<span className="sr-only"> {label}</span>
             </button>
+            {sheet && (
+              <Popover.Close asChild>
+                <button type="button" className="filter-sheet-done">{t.done}</button>
+              </Popover.Close>
+            )}
           </div>
           <ul
             ref={listRef}
