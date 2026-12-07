@@ -19,7 +19,8 @@
     "test:unit": "vitest run --project unit",
     "test:dist": "astro build && npm run build:e2e && vitest run --project dist",
     "test:e2e": "npm run build:e2e && playwright test",
-    "test": "npm run check:types && npm run test:static && npm run test:unit && npm run test:dist && playwright test"
+    "test": "npm run check:types && npm run check:dev && npm run test:static && npm run test:unit && npm run test:dist && playwright test",
+    "check:dev": "node scripts/check-dev.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "^4",
