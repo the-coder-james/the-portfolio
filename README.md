@@ -4,7 +4,7 @@ This is the personal portfolio of James, a full stack developer who works with P
 
 **Live:** https://the-coder-james.github.io/the-portfolio/ (English) · https://the-coder-james.github.io/the-portfolio/ja/ (Japanese)
 
-The site is being rebuilt as "Quiet Cinema": a Japanese landing-page-style portfolio, calm and precise, in English and Japanese. The rebuild lands in phases; see `CLAUDE.md` for where it stands.
+The design is "Quiet Cinema": a Japanese landing-page-style portfolio, calm and precise, in English and Japanese, with motion that plays like a film's scenes. Its claim is faithful execution: a designer's comp, built exactly. `CLAUDE.md` documents how it is built and the rules it keeps.
 
 ## Stack
 
@@ -48,7 +48,8 @@ yarn dev        # http://localhost:4321/the-portfolio/
 | `yarn dev` | Start the dev server |
 | `yarn build` | Build the production site into `dist/` |
 | `yarn preview` | Serve the production build locally |
-| `yarn og` | Regenerate the share image (`public/og-image.png`). Needs `yarn preview` running |
+| `yarn og` | Regenerate the share cards, one per language (`public/og-image.png`, `public/og-image-ja.png`). Needs `yarn preview` running |
+| `yarn shot:self` | Recapture this site's own screenshot for its Works entry (`src/images/projects/portfolio.jpg`). Needs `yarn preview` running |
 | `yarn icons` | Regenerate the PNG icons from `public/favicon.svg` |
 
 ## Tests
@@ -60,18 +61,20 @@ yarn test                         # about 5 minutes
 
 `yarn test` runs these in order:
 - `astro check` for types;
+- the dev server, rendering both pages;
 - Vitest checks on palette contrast, source rules and the shape of the Japanese files;
 - unit tests for the consent store, the content layer, the Works filters and the motion helpers;
 - checks on the built output;
-- Playwright on a desktop and a phone viewport.
+- Playwright on a desktop and a phone viewport, including the weight budgets and an accessibility sweep.
 
 Each step can also be run on its own:
 
 | Command | Runs |
 | :-- | :-- |
 | `yarn check:types` | `astro check` only |
+| `yarn check:dev` | `astro dev` renders both pages without an error |
 | `yarn test:static` | The Vitest contrast, source-rule and translation-shape checks |
-| `yarn test:unit` | The unit tests for the consent store and the content layer |
+| `yarn test:unit` | The unit tests (consent store, content layer, Works filters, motion helpers) |
 | `yarn test:dist` | The build-output checks (builds first) |
 | `yarn test:e2e` | Playwright only (builds first) |
 
@@ -105,11 +108,13 @@ src/
 ├── assets/        content (JSON)
 ├── components/    page/, sections/ (Astro); header/, works/, projects/ and contact/ islands
 ├── hooks/
-├── images/        project screenshots (sources; the build makes the AVIF/WebP)
-├── layout/        the page shell: fonts, metadata, analytics consent
-├── lib/           content.ts (content per language), i18n.ts
+├── images/        project screenshots (sources; the build makes the AVIF/WebP), the signature
+├── layout/        the page shell: fonts, metadata, analytics consent, the motion module
+├── lib/           content.ts (content per language), i18n.ts, works.ts, images.ts
+├── motion/        GSAP + Lenis: the reveals, scrubs and the scenes (scenes/)
 ├── pages/         index.astro, ja/index.astro and 404.astro
-└── styles/        global.css: the palette, type and layout
-scripts/           image optimisation, share image, contrast and source checks
+├── styles/        global.css: the palette, type and layout; the Japanese font faces
+└── ui/            the phone's featured rail
+scripts/           share cards, self screenshot, icons, dev check, contrast and source checks
 tests/             static, unit, dist (Vitest) and e2e (Playwright)
 ```
