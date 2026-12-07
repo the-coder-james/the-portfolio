@@ -53,7 +53,9 @@ The site is being rebuilt in phases, one commit per phase, on stacked
   the header's pill swap and chapter rail (see Scenes).
 - Phase 5 (done): the phone -- the featured rail, the filter sheet, the bottom
   bar, the curtain menu, Method's sticky sheet (see "On a phone").
-- Phase 6: QA; Phase 7: OG images, README, ship.
+- Phase 6 (done): QA and budgets -- Preact for React, the font split, the
+  consent banner server-rendered, the accessibility sweep (see "Budgets").
+- Phase 7: OG images, README, ship.
 
 The design brief behind every choice: quiet confidence; a bilingual page for
 Japanese and international readers alike; faithful execution (a designer's
@@ -63,9 +65,22 @@ main action. The Gunpla manual theme and dark mode are gone for good.
 
 ## Architecture
 
-**Astro + React + Tailwind v4**, deployed to GitHub Pages at
+**Astro + Preact (the React API, through `preact/compat`) + Tailwind v4**,
+deployed to GitHub Pages at
 `https://the-coder-james.github.io/the-portfolio/` (base path `/the-portfolio/`).
 Static output -- there is no server at runtime.
+
+The islands are written against React's API (`import ... from "react"`,
+Radix, lucide) and run on Preact: `@astrojs/preact` with `compat: true`
+aliases `react`, `react-dom` and `react/jsx-runtime` to Preact (~10 KB
+instead of React's ~54 KB gzipped). `@types/react` stays for type-checking.
+Packages written for React that the islands import must be bundled for the
+server render too, or Node loads them unaliased and finds no `react`:
+`vite.ssr.noExternal` in `astro.config.mjs` lists Radix, lucide and Radix's
+own React dependencies -- a new one goes there. Vitest aliases the same way
+(`vitest.config.ts`). Preact hydrates sooner than React did: an island's
+first effect can now run before the browser's own load-time work (see the
+header's landing on a hash).
 
 ### Two languages, one page each
 
@@ -108,6 +123,14 @@ Japanese one to a browser that prefers Japanese (`.ja-hint`), never forces it.
   goes in new keys (`data.json`'s `hero`, `message`, `ui`).
 - Islands get only the strings they render, passed as props from Astro. Never
   import a language file into an island.
+- Japanese inside English copy (the project descriptions name clients as
+  they write themselves: 永峰大吾建築設計事務所) is marked `lang="ja"` at
+  render time: `langRuns(text, lang)` (`src/lib/i18n.ts`) splits it into
+  runs, each rendered as text (a marked one in `<span lang>`), never as HTML,
+  in `Works.astro` and the `WorksIndex` island alike (it takes the page's
+  `lang`). The Japanese page marks nothing. `tests/e2e/i18n.spec.ts` checks
+  every text node with Japanese script on the English page sits in a
+  `lang="ja"` element (WCAG 3.1.2).
 
 ### Page structure: one scrolling page
 
@@ -198,6 +221,10 @@ language set huge and faint behind it -- the "bilingual mirror". The ghost is
 English page the hero's Japanese catch stands beside the English one,
 vertically, as the same mirror; on the Japanese page the catch itself is set
 vertically (tategaki) on PC, one phrase per column (split after each 、).
+That catch (the Japanese `<h1>`) is its own grid item, placed by grid area
+(the right-hand column on PC, the first line on a phone), and first in the
+hero's markup, so the reading order is the order it is seen (WCAG 1.3.2,
+`tests/e2e/hero.spec.ts`).
 
 **SP (phone) is 767px and below** (`SP_QUERY` in `src/hooks/useMediaQuery.ts`).
 Its complement is Tailwind's `md:` (min-width 768px). Never use `sm:` for the
@@ -210,9 +237,25 @@ the history entry and the focus start point. The header adds:
 - a scroll-spy (an IntersectionObserver on a zero-height band at mid-screen)
   that marks the current section with `aria-current`. It never writes the
   hash. Message has no header entry, so nothing is marked while it is read;
-- `--nav-h`, measured at runtime;
+- `--nav-h`, measured at runtime (to the bar's foot). The stylesheet's value
+  is the same measure -- `64px`, `56px` on a phone, plus the top safe-area
+  inset -- so the first layout is the measured one and hydration moves
+  nothing (`tests/e2e/header.spec.ts`; a 64px default for a 56px bar moved
+  every section 8px, a layout shift on every phone's first view). Change the
+  bar's height and change it there too;
 - landing on a hash (placed instantly, and the sequential-focus start reset to
-  the top, WCAG 2.4.3); legacy hashes from the previous site canonicalised with
+  the top, WCAG 2.4.3 -- again after the load event, since the browser
+  focuses the fragment's section itself as loading ends, and the island can
+  hydrate before that). Until then the browser's own jump to the fragment,
+  before any island, is a jump: the head script sets `html.is-landing`
+  (`scroll-behavior: auto`) on a URL with a hash until the load is done.
+  With `html{scroll-behavior: smooth}` it was a glide through every section
+  above, seconds long under a late header, and a scene built mid-glide
+  could keep that place. `startMotion()` reads the page's scroll-behavior
+  for ScrollTrigger without that class (ScrollTrigger reads it once, and
+  turns smooth scrolling off around its refresh only if it saw it: read as
+  auto, every later refresh put the reader back a pin's length short);
+  legacy hashes from the previous site canonicalised with
   replaceState: `#projects` -> `#works`, `#skills` -> `#about`,
   `#experience` -> `#journey`;
 - the phone menu: the nav itself, opened over the page by `.menu-toggle`
@@ -555,6 +598,31 @@ unicode-range slices each, so a page downloads only the slices it uses. The
 English page preloads Plex Sans and Cormorant (Latin); the Japanese page only
 Cormorant -- its Japanese slices cannot be predicted.
 
+- One weight a face, the ones the CSS sets (400 body, 500 display and mono
+  labels): every Japanese face is ~120 more `@font-face` rules. Add a weight
+  only with the rule that uses it.
+- The Japanese faces' rules are stylesheets of their own, one a face
+  (`src/styles/fonts-ja-display.css`, Shippori Mincho;
+  `fonts-ja-body.css`, Noto Sans JP; ~31 KB gzipped each), loaded beside
+  the page's without blocking its first paint (`media="print"` swapped on
+  load, a `<noscript>` link each without script -- one `<noscript>` a link:
+  Astro hoists a link out of a `<noscript>` when it comes from an
+  expression, and the sheet then blocks): until they arrive Japanese text is
+  set in the system's face, then swaps. The render-blocking CSS stays under
+  20 KB gzipped (`tests/e2e/budget.spec.ts`).
+- Each page loads only the Japanese faces it sets: the Japanese page both;
+  the English page the display face only (its ghost headings and the
+  vertical catch). Its few Japanese words at body size -- the language
+  switch, client names in the descriptions -- take the system's Japanese
+  face (Hiragino, Yu Gothic, Noto CJK): Noto Sans JP's rules and slices
+  were ~31 KB of CSS and a few font files for a handful of words (P6-QA-06,
+  `BU-03`).
+- No font is ever inlined into CSS (`build.assetsInlineLimit` in
+  `astro.config.mjs`): Vite inlines assets under 4 KB as base64, and the
+  small Japanese slices went into the blocking stylesheet.
+- The pinned scenes re-check their fit when a font finishes loading
+  (`fittedScene`'s `holds`), rebuilding only a layout that no longer fits.
+
 ### Analytics: GTM behind a consent gate
 
 Off unless `PUBLIC_GTM_ID` is set. Without it the loader and the banner both
@@ -585,6 +653,23 @@ in one island cannot reach another.
   that makes declining harder is not valid consent under GDPR.
 - The banner and the footer button take their strings as props, in the page's
   language.
+- The banner is server-rendered, pending (`data-pending`), and hydrates at
+  load: the inline head script marks `html.consent-ask` when no choice is
+  stored, and CSS shows the pending banner only then. It paints with the
+  page instead of popping in at hydration -- on a slow phone that late pop-in
+  was the page's largest paint (LCP 9s). Without script it never shows (no
+  choice could be made).
+- A tap on the pending banner counts, though its island may hydrate a second
+  later on a slow phone: the head script hears a click on a `[data-consent]`
+  button inside a not-yet-hydrated island (`astro-island[ssr]`), hides the
+  banner at once and leaves the choice on `<html>` (`data-consent-early`);
+  the banner's `initConsent()` carries it out (`grant()` / `deny()`) when it
+  hydrates. So GTM still loads only from `grant()`, and Decline loads nothing
+  at all (`tests/e2e/consent.spec.ts`, UT-07).
+- Every touch of storage is in a `try`: Chrome's "Block all cookies and site
+  data" throws on merely reading `localStorage` (even `typeof localStorage`).
+  Then the head script asks (no stored choice), and the choice holds in
+  memory for the visit (`ConsentStore`'s `chosen`); the next visit asks again.
 - The banner does not block the page, so it must never cover the focused
   control (SC 2.4.11): while it shows it sets `--banner-h` on `<html>`, which
   controls use as `scroll-margin-bottom` and the footer as extra bottom
@@ -593,6 +678,28 @@ in one island cannot reach another.
   except inside `[data-places-focus]` (the reel), where a scroll would run
   the scene instead of lifting the control. It has no Escape-to-dismiss on
   purpose: an explicit choice is the point.
+
+### Budgets (phase 6)
+
+On the built files, gzipped as GitHub Pages serves them:
+
+- JavaScript a page loads, hydrated and idle: under 120 KB (about 99 KB on PC
+  with Lenis, 93 KB on a phone). GSAP + ScrollTrigger is half of it.
+- Render-blocking CSS: under 20 KB (about 13 KB). The Japanese faces' rules
+  load beside it: ~31 KB on the English page (the display face only), ~62 KB
+  on the Japanese page (`BU-03`).
+- Lighthouse, mobile, real (DevTools) throttling: LCP ~1.7 s, CLS < 0.01
+  (0 on the English page, ~0.001 on the Japanese, a font swap), in
+  both languages. Use `--throttling-method=devtools`: the default simulated
+  timing swung the same page between 1.9 s and 4.6 s, run to run. `astro
+  preview` does not compress, so measure against a gzipping server.
+- The hero's catch is never hidden for a reveal: it is the page's largest
+  text and what LCP is timed by. The first visit's entrance is the opening.
+
+`tests/e2e/budget.spec.ts` holds the JS and CSS budgets and the no-inlined-
+font rule; `tests/e2e/a11y.spec.ts` runs axe-core (WCAG 2.0/2.1/2.2 A and AA)
+over both pages, PC and phone, motion on and off, the banner and the phone's
+menu. `@axe-core/playwright` is pinned to 4.13: 4.14 needs Node 22.
 
 ### Components
 

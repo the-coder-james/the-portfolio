@@ -263,12 +263,15 @@ const RISE_BLEED_EM = 0.3;
 
 test("MO-12: a rise is painted only inside its own box, however many lines it holds", async ({ page }) => {
   // P3-QA-01: the three-line hero h1 and the two-line Contact headline were
-  // drawn over the paragraph under them while they rose.
+  // drawn over the paragraph under them while they rose. (Since phase 6 the
+  // hero's catch shows from the first paint, never rising: it is the page's
+  // LCP. The Contact headline and Method's headline still rise.)
   await recordFrames(page);
   await open(page);
   await revealAll(page, "contact");
   const { rise } = await framesOf(page);
-  expect(Object.keys(rise)).toEqual(expect.arrayContaining(["h1.hero-catch", "p.contact-headline"]));
+  expect(Object.keys(rise)).toEqual(expect.arrayContaining(["p.method-headline", "p.contact-headline"]));
+  expect(Object.keys(rise)).not.toContain("h1.hero-catch");
   const over = Object.entries(rise).filter(([, below]) => below > RISE_BLEED_EM + 0.01);
   expect(over).toEqual([]);
 });

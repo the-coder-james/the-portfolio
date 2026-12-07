@@ -8,7 +8,7 @@ The site is being rebuilt as "Quiet Cinema": a Japanese landing-page-style portf
 
 ## Stack
 
-- [Astro](https://astro.build) 5, with static output and [React](https://react.dev) 19 islands
+- [Astro](https://astro.build) 5, with static output; the interactive parts are written with React's API and run on [Preact](https://preactjs.com) (lighter, same components)
 - [Tailwind CSS](https://tailwindcss.com) v4 and [Radix](https://www.radix-ui.com) primitives
 - [GSAP](https://gsap.com) with ScrollTrigger for motion, and [Lenis](https://lenis.darkroom.engineering) for smooth scrolling on desktop
 - Cormorant Garamond, Shippori Mincho B1, Noto Sans JP, IBM Plex Sans and IBM Plex Mono, self-hosted through [Fontsource](https://fontsource.org)
@@ -30,6 +30,8 @@ The site is being rebuilt as "Quiet Cinema": a Japanese landing-page-style portf
   - Without JavaScript, the page still reads, and the nav links still work.
   - With reduced motion on, nothing animates and smooth scrolling is off. Nothing on the page is ever hidden waiting for an animation that cannot run.
   - Contrast ratios are measured and tested.
+  - An automated accessibility check (axe-core, WCAG A and AA) runs over both pages on desktop and phone.
+- **Performance:** under 100 KB of JavaScript a page; on a mid-range phone over 4G the main content appears in under 2 seconds.
 
 ## Getting started
 

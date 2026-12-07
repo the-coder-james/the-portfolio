@@ -3,6 +3,7 @@ import { FilterSelect, type FilterSelectStrings } from "@/components/projects/Fi
 import { SP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { FACETS, NO_SELECTION, filterWorks, isCodeLink, normalise, optionCounts, type Facet, type Selection } from "@/lib/works";
 import type { ImageSet } from "@/lib/images";
+import { langRuns, type Lang } from "@/lib/i18n";
 
 export interface WorkItem {
   key: string;
@@ -47,6 +48,8 @@ export interface WorksIndexStrings {
 }
 
 interface Props {
+  /** The page's language: Japanese names in English descriptions are marked. */
+  lang: Lang;
   items: WorkItem[];
   facets: Record<Facet, { id: string; name: string }[]>;
   strings: WorksIndexStrings;
@@ -75,7 +78,7 @@ function Picture({ img, alt, sizes, className }: { img: ImageSet; alt: string; s
  * and link open in place (and whose lazy image is fetched only when opened).
  * On a phone the list grows a batch at a time once script runs.
  */
-export function WorksIndex({ items, facets, strings: t }: Props) {
+export function WorksIndex({ lang, items, facets, strings: t }: Props) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Selection>(NO_SELECTION);
   const [view, setView] = useState<"list" | "grid">("list");
@@ -156,6 +159,11 @@ export function WorksIndex({ items, facets, strings: t }: Props) {
   const selectStrings: FilterSelectStrings = {
     filterBy: t.filterBy, more: t.more, all: t.allValues, clear: t.clearBox, done: t.done, countOne: t.countOne, countMany: t.count,
   };
+
+  // Japanese names in an English description are marked lang="ja", as text:
+  // the description is data, never markup.
+  const description = (p: WorkItem) =>
+    langRuns(p.description, lang).map((r, i) => (r.lang ? <span key={i} lang={r.lang}>{r.text}</span> : r.text));
 
   const link = (p: WorkItem) =>
     p.siteurl ? (
@@ -259,7 +267,7 @@ export function WorksIndex({ items, facets, strings: t }: Props) {
                       <span>{p.provider}</span>
                       <span>{p.role}</span>
                     </p>
-                    <p>{p.description}</p>
+                    <p>{description(p)}</p>
                     {link(p)}
                   </div>
                 </div>
@@ -276,7 +284,7 @@ export function WorksIndex({ items, facets, strings: t }: Props) {
               <p className="work-meta">
                 {[p.year, p.tags.join(" / "), p.role].map((m) => <span key={m}>{m}</span>)}
               </p>
-              <p className="works-card-desc">{p.description}</p>
+              <p className="works-card-desc">{description(p)}</p>
               {link(p)}
             </li>
           ))}

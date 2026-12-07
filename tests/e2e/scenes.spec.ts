@@ -180,6 +180,7 @@ test.describe("SC-04 the Works reel (PC)", () => {
   // edge), still there for assistive technology and the keyboard.
   test("the current frame is centred and alone in speaking; neighbours show only their screenshot", async ({ page }) => {
     for (const [w, h] of [[1366, 768], [1920, 1000]] as const) {
+      await page.goto("about:blank");
       await page.setViewportSize({ width: w, height: h });
       await open(page, "works");
       for (const [share, i] of [[0, 0], [4 / 7, 4], [1, 7]] as const) {
@@ -223,6 +224,10 @@ test.describe("SC-04 the Works reel (PC)", () => {
     test(`${lang}: at every PC size it either fits every frame or stands down`, async ({ page }) => {
       const out: string[] = [];
       for (const [w, h] of [[1024, 600], [1024, 768], [1280, 720], [1366, 640], [1440, 900], [1920, 1000]] as const) {
+        // A fresh load at each size: the same URL again is a same-page jump,
+        // which would measure the reel left over from the last size while
+        // its resize re-fit (200ms debounce) is still pending.
+        await page.goto("about:blank");
         await page.setViewportSize({ width: w, height: h });
         await open(page, "works", lang);
         const r = await page.evaluate(() => {

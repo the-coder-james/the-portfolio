@@ -19,8 +19,27 @@ const events = () => {
   return seen;
 };
 
+/**
+ * Chrome's "Block all cookies and site data": touching `localStorage` at all
+ * throws (P6-QA-01). Returns the undo.
+ */
+function refuseStorage() {
+  const own = Object.getOwnPropertyDescriptor(window, "localStorage");
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    get() {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    },
+  });
+  return () => {
+    if (own) Object.defineProperty(window, "localStorage", own);
+    else Reflect.deleteProperty(window, "localStorage");
+  };
+}
+
 beforeEach(() => {
   localStorage.clear();
+  document.documentElement.removeAttribute("data-consent-early");
   document.head.innerHTML = "";
   Reflect.deleteProperty(window, "dataLayer");
 });
@@ -50,6 +69,17 @@ describe("UT-01 getConsent", () => {
       throw new Error("blocked");
     });
     expect(s.getConsent()).toBe("unset");
+  });
+
+  it("treats storage that throws on access as unset, without throwing (P6-QA-01)", async () => {
+    const s = await load("GTM-T");
+    const undo = refuseStorage();
+    try {
+      expect(() => s.getConsent()).not.toThrow();
+      expect(s.getConsent()).toBe("unset");
+    } finally {
+      undo();
+    }
   });
 });
 
@@ -106,6 +136,55 @@ describe("UT-04 deny()", () => {
     const seen = events();
     expect(() => s.deny()).not.toThrow();
     expect(seen).toEqual(["denied"]);
+    expect(s.getConsent()).toBe("denied");
+  });
+
+  it("holds a grant for the visit when storage throws on access (P6-QA-01)", async () => {
+    const s = await load("GTM-T");
+    const undo = refuseStorage();
+    try {
+      expect(() => s.grant()).not.toThrow();
+      expect(s.getConsent()).toBe("granted");
+      expect(loaders()).toHaveLength(1);
+      expect(() => s.deny()).not.toThrow();
+      expect(s.getConsent()).toBe("denied");
+    } finally {
+      undo();
+    }
+  });
+});
+
+describe("UT-07 a choice tapped before the banner hydrated (P6-QA-02)", () => {
+  it.each([
+    ["granted", 1],
+    ["denied", 0],
+  ] as const)("initConsent() carries out %s, once", async (choice, loaded) => {
+    document.documentElement.setAttribute("data-consent-early", choice);
+    const s = await load("GTM-T");
+    // Nothing happens on import: only the banner's initConsent() acts on it.
+    expect(loaders()).toHaveLength(0);
+    s.initConsent();
+    expect(localStorage.getItem("analytics-consent")).toBe(choice);
+    expect(s.getConsent()).toBe(choice);
+    expect(loaders()).toHaveLength(loaded);
+    expect(document.documentElement.hasAttribute("data-consent-early")).toBe(false);
+  });
+
+  it("is newer than a stored choice", async () => {
+    localStorage.setItem("analytics-consent", "granted");
+    document.documentElement.setAttribute("data-consent-early", "denied");
+    const s = await load("GTM-T");
+    s.initConsent();
+    expect(s.getConsent()).toBe("denied");
+    expect(loaders()).toHaveLength(0);
+  });
+
+  it("ignores anything but the two choices", async () => {
+    document.documentElement.setAttribute("data-consent-early", "yes");
+    const s = await load("GTM-T");
+    s.initConsent();
+    expect(s.getConsent()).toBe("unset");
+    expect(loaders()).toHaveLength(0);
   });
 });
 

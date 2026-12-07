@@ -120,7 +120,24 @@ export function startMotion() {
   const media = gsap as unknown as { addEventListener(type: string, fn: () => void): void };
   let held: (() => void) | null = null;
   media.addEventListener("matchMediaInit", () => (held ??= holdPlace()));
+  // ScrollTrigger reads the page's scroll-behavior once, the first time it
+  // asks for the window's scroll position, and only if it saw "smooth" then
+  // does it turn smooth scrolling off while a refresh() scrolls to the top
+  // and back to measure. A landing on a hash holds it at auto for a moment
+  // -- html.is-landing (layout.astro), and the header's own placing, inline,
+  // for a frame (Header.tsx) -- so read it without either: read as auto,
+  // every later refresh measured mid-glide and put the reader back a pin's
+  // length short, 2,000px (P6-QA-07). Both come straight back, before any
+  // frame.
+  const landing = root.classList.contains("is-landing");
+  const inline = root.style.scrollBehavior;
+  root.classList.remove("is-landing");
+  root.style.scrollBehavior = "";
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.getScrollFunc(window);
+  ScrollTrigger.getScrollFunc(window, true);
+  root.style.scrollBehavior = inline;
+  if (landing) root.classList.add("is-landing");
   media.addEventListener("matchMedia", () => {
     const restore = held;
     held = null;

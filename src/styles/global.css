@@ -73,11 +73,15 @@
   --c-signal: var(--t-shu);
   --c-focus: var(--t-ai);
 
-  /* Layout. --nav-h is measured by the header at runtime. The page is laid
+  /* Layout. --nav-h is measured by the header at runtime (to its bar's
+     foot: the bar's height under the top safe-area inset). The value here is
+     what the page is first laid out with, so it is exactly that measure --
+     the bar's min-height, 56px on a phone (below) -- or every section moves
+     at hydration (P6-QA-03; tests/e2e/header.spec.ts). The page is laid
      edge to edge (viewport-fit=cover, layout.astro), so the gutter also
      keeps clear of a notch or rounded corner (the safe-area insets, 0 on a
      screen without one): everything set in it is too. */
-  --nav-h: 64px;
+  --nav-h: calc(64px + env(safe-area-inset-top));
   --gutter: max(clamp(20px, 5vw, 64px), calc(env(safe-area-inset-left) + 8px), calc(env(safe-area-inset-right) + 8px));
   --wrap: 1200px;
   --chapter-pad: clamp(96px, 13vw, 176px);
@@ -117,6 +121,10 @@
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+  /* Landing on a hash: the browser's own jump to the fragment is a jump, not
+     a glide through every section above it (P6-QA-07; set by the head
+     script in layout.astro until the load is done). */
+  html.is-landing { scroll-behavior: auto; }
 }
 
 html {
@@ -391,6 +399,8 @@ a { color: var(--c-link); text-underline-offset: 0.2em; }
 }
 
 @media (max-width: 767px) {
+  /* The phone's bar is 56px: the first layout's --nav-h says so too. */
+  :root { --nav-h: calc(56px + env(safe-area-inset-top)); }
   .site-header-bar { gap: 12px; min-height: 56px; }
   .site-header-cta { display: none; }
   .site-header-tools { margin-left: auto; gap: 4px; }
@@ -1316,6 +1326,10 @@ html:not(.js) :is(.works-tools, .works-status) { display: none; }
 
 /* ---- Cookie banner ------------------------------------------------------ */
 
+/* Server-rendered pending (CookieBanner): shown before it hydrates only when
+   the head script found no stored choice (html.consent-ask). */
+.cookie-banner[data-pending] { display: none !important; }
+html.consent-ask .cookie-banner[data-pending] { display: grid !important; }
 .cookie-banner {
   position: fixed;
   left: 50%;

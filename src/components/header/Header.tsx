@@ -128,15 +128,30 @@ export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, ja
     // target, so the first Tab would skip the skip link and the whole header
     // (WCAG 2.4.3). Reset it to the top of the document without moving focus
     // anywhere visible.
-    const body = document.body;
-    const had = body.hasAttribute("tabindex");
-    if (!had) body.setAttribute("tabindex", "-1");
-    body.focus({ preventScroll: true });
-    body.blur();
-    if (!had) body.removeAttribute("tabindex");
+    const resetStart = () => {
+      const body = document.body;
+      const had = body.hasAttribute("tabindex");
+      if (!had) body.setAttribute("tabindex", "-1");
+      body.focus({ preventScroll: true });
+      body.blur();
+      if (!had) body.removeAttribute("tabindex");
+    };
+    resetStart();
+    // The browser focuses the fragment's target (a section, tabindex -1)
+    // itself as the page finishes loading. This island can hydrate before
+    // that (on Preact it does: phase 6), and the target then took focus after
+    // the reset, so the first Tab skipped the skip link and the header. Reset
+    // again once the load is done -- unless the reader has moved focus since.
+    const onLoad = () =>
+      requestAnimationFrame(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body || a === document.getElementById(target)) resetStart();
+      });
+    if (document.readyState !== "complete") addEventListener("load", onLoad, { once: true });
 
     return () => {
       cancelAnimationFrame(raf);
+      removeEventListener("load", onLoad);
       root.style.scrollBehavior = prev;
     };
     // Runs once, on landing.
