@@ -9,8 +9,11 @@ npm run dev       # Start dev server (Astro on localhost:4321)
 npm run build     # Production build → dist/
 npm run preview   # Preview production build locally
 npm run icons     # Regenerate the PNG icons from public/favicon.svg
-npm run og        # Regenerate public/og-image.png; needs `npm run preview`
+npm run og        # Regenerate the share cards public/og-image.png and
+                  # og-image-ja.png; needs `npm run preview`
                   # (OG_URL=http://localhost:<port>/the-portfolio/ if not on :4321)
+npm run shot:self # Recapture src/images/projects/portfolio.jpg (this site's
+                  # Works entry) from the preview (SHOT_URL likewise)
 
 npm test               # Everything below, in order
 npm run check:types    # astro check, fails on warnings
@@ -56,7 +59,15 @@ The site is being rebuilt in phases, one commit per phase, on stacked
   bar, the curtain menu, Method's sticky sheet (see "On a phone").
 - Phase 6 (done): QA and budgets -- Preact for React, the font split, the
   consent banner server-rendered, the accessibility sweep (see "Budgets").
-- Phase 7: OG images, README, ship.
+- Phase 7 (done): the share cards (one per language), this site's own
+  screenshot recaptured, the README.
+
+The share cards are composed by `scripts/make-og-image.mjs` on the live page
+from its own parts (the catch, the eyebrow, the signature, the storyboard and
+its caption) with the site's stylesheet and fonts, so they cannot drift from
+the design; `BaseHead` derives the Japanese card's name from `seo.ogImage`
+(`og-image-ja.png`). Re-run `npm run og` and `npm run shot:self` after a
+change to the first view.
 
 The design brief behind every choice: quiet confidence; a bilingual page for
 Japanese and international readers alike; faithful execution (a designer's

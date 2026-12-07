@@ -227,6 +227,28 @@ test.describe("phone", () => {
     await expect(bar).toHaveAttribute("data-shown", "true");
   });
 
+  test("SP-04: Escape closes the menu even pressed the instant it opens", async ({ page }) => {
+    // Preact runs a plain effect after paint: the menu's Escape listener used
+    // to arrive a frame after the menu, and an Escape in between was lost (the
+    // full suite caught it, twice, under load). Pressed here at the first
+    // moment the toggle says the menu is open -- before any paint.
+    await open(page);
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          const toggle = document.querySelector<HTMLElement>(".menu-toggle")!;
+          new MutationObserver((_, mo) => {
+            if (toggle.getAttribute("aria-expanded") !== "true") return;
+            mo.disconnect();
+            document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            done();
+          }).observe(toggle, { attributes: true });
+          toggle.click();
+        }),
+    );
+    await expect(page.locator(".menu-toggle")).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("SP-04: the menu is a curtain over the screen, its chapters numbered like their slates", async ({ page }) => {
     await open(page);
     await page.locator(".menu-toggle").tap();

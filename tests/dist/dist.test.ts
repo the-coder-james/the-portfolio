@@ -88,10 +88,14 @@ for (const dir of dirs) {
       expect([...en.missing, ...ja.missing]).toEqual([]);
     });
 
-    it("ST-04 og:image is a 1200x630 PNG in the build", async () => {
+    it("ST-04 og:image is a 1200x630 PNG in the build, the page's own language's card", async () => {
       const og = await ogImage(d);
       expect(og.url).toMatch(/\/the-portfolio\/og-image\.png$/);
       expect(og.size).toEqual({ width: 1200, height: 630 });
+      // The Japanese page shares its own card (scripts/make-og-image.mjs).
+      const ja = await ogImage({ dir: d.dir, html: d.htmlJa });
+      expect(ja.url).toMatch(/\/the-portfolio\/og-image-ja\.png$/);
+      expect(ja.size).toEqual({ width: 1200, height: 630 });
     });
 
     it("ST-04 og:image:alt names the owner capitalised, on both pages (P1-QA-12)", () => {

@@ -220,8 +220,10 @@ export function Header({ logoLabel, sections, links, cta, ctaLater, switchTo, ja
 
   // Escape closes it and hands focus back to its button; crossing to PC width
   // closes it (the button is gone there, and a menu left open would come back
-  // on returning to a phone width).
-  useEffect(() => {
+  // on returning to a phone width). A layout effect, so the listener is there
+  // from the frame the menu opens: Preact runs a plain effect after paint, and
+  // an Escape pressed straight after opening was lost (phase 7, SP-03).
+  useLayoutEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
