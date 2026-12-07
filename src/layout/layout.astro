@@ -10,22 +10,24 @@ import { LANG_TAG, type Lang } from '@/lib/i18n';
 // ConsentStore exists to prevent. Vite fingerprints the files and serves them
 // from _astro/ under the base path.
 //
-// Both routes import every face: an @font-face rule costs nothing until text
-// renders in it. The Japanese faces ship as ~120 unicode-range slices each, so
-// a page downloads only the slices holding characters it actually shows -- the
-// English page fetches a few for its ghost headings, not the whole font.
+// An @font-face rule costs nothing until text renders in it, but its bytes are
+// paid all the same. The Japanese faces ship as ~120 unicode-range slices
+// each, so a page downloads only the slices holding characters it actually
+// shows -- the English page fetches a few of the display face for its ghost
+// headings. Each page loads only the Japanese faces it sets (see below).
+// One weight a face (Plex Sans is variable), as the CSS sets nothing but 400
+// and 500: every further face is ~120 more @font-face rules in the
+// render-blocking stylesheet for the Japanese ones (phase 6 dropped
+// Cormorant 600, Shippori Mincho 700 and Noto Sans JP 500, none of them used).
 import '@fontsource-variable/ibm-plex-sans';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/cormorant-garamond/500.css';
-import '@fontsource/cormorant-garamond/600.css';
-import '@fontsource/shippori-mincho-b1/500.css';
-import '@fontsource/shippori-mincho-b1/700.css';
-import '@fontsource/noto-sans-jp/400.css';
-import '@fontsource/noto-sans-jp/500.css';
 // The first screen's faces are preloaded so they arrive alongside the CSS.
 // Japanese slices cannot be predicted (they depend on the characters), so the
 // Japanese page preloads only the Latin display face its numbers are set in.
+import jaDisplayFonts from '@/styles/fonts-ja-display.css?url';
+import jaBodyFonts from '@/styles/fonts-ja-body.css?url';
 import plexSansLatin from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url';
 import cormorantLatin500 from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2?url';
 
@@ -38,6 +40,13 @@ interface Props {
 const { lang, title, noindex } = Astro.props;
 const { ui } = getContent(lang).data;
 const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorantLatin500];
+// The Japanese page sets Japanese everywhere; the English page only in
+// display type (ghosts, the vertical catch), and its few Japanese words at
+// body size take the system's face (P6-QA-06).
+const jaSheets = lang === 'ja' ? [jaDisplayFonts, jaBodyFonts] : [jaDisplayFonts];
+// Applied once loaded (media="print" until then). A spread, as written inline
+// inside an expression the handler's text is checked as script.
+const applyOnLoad = { onload: "this.media='all'" };
 
 // GTM is injected from ConsentStore after the visitor accepts, never from a tag
 // here: loading it in <head> and asking afterwards is not consent. There is no
@@ -73,7 +82,20 @@ const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorant
         first visit this session, with motion welcome, landing at the top (a
         link into a section skips it). It never outlives its safety nets: the
         same give-up as the reveals, a 1.5s limit on waiting for the module,
-        and a hard stop at 4s, each fading it out (stop()). */}
+        and a hard stop at 4s, each fading it out (stop()).
+        Landing on a hash, the browser's own jump to the fragment comes before
+        any island, and html's smooth scroll-behavior would make it a glide
+        through every section above it -- seconds long while the header
+        hydrates late, and a scene built mid-glide could keep that place.
+        html.is-landing makes it a jump (global.css) until the load is done:
+        the browser keeps the fragment in view as the page lays out until
+        then (the header, which places the page instantly itself whenever it
+        hydrates, can come before that on Preact). In-page links glide again
+        from then on. (ScrollTrigger reads the page's scroll-behavior without
+        it: src/motion/index.ts.)
+        The consent banner's pending buttons work before the banner's island
+        does: a tap is recorded on <html> (data-consent-early) and the banner
+        hidden; the island carries it out when it hydrates (ConsentStore). */}
     <script is:inline>
       (function (d) {
         d.classList.add('js');
@@ -96,6 +118,28 @@ const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorant
           if (t && t.tagName === 'SCRIPT' && t.type === 'module') off();
         }, true);
         setTimeout(off, 3000);
+        if (location.hash) {
+          d.classList.add('is-landing');
+          addEventListener('load', function () {
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () { d.classList.remove('is-landing'); });
+            });
+          });
+        }
+        // The consent banner is server-rendered pending; it shows from the
+        // first paint when no choice is stored (CookieBanner, global.css).
+        // Storage that refuses to be read (blocked, or throwing on access)
+        // holds no choice either: ask, and the choice holds for the visit.
+        var c = null;
+        try { c = localStorage.getItem('analytics-consent'); } catch (e) {}
+        if (c !== 'granted' && c !== 'denied') d.classList.add('consent-ask');
+        // A tap on the pending banner, before its island hydrates.
+        document.addEventListener('click', function (e) {
+          var b = e.target && e.target.closest && e.target.closest('astro-island[ssr] .cookie-banner [data-consent]');
+          if (!b) return;
+          d.setAttribute('data-consent-early', b.getAttribute('data-consent'));
+          d.classList.remove('consent-ask');
+        });
         try {
           var top = !location.hash || location.hash === '#home';
           if (top && matchMedia('(prefers-reduced-motion: no-preference)').matches && !sessionStorage.getItem('opening-seen')) {
@@ -112,6 +156,14 @@ const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorant
       })(document.documentElement);
     </script>
     {preloads.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    {/* The Japanese faces, off the critical path: fetched at once, applied
+        when they arrive (media="print" until then), so the first paint never
+        waits for their ~120 @font-face rules a face (phase 6: they were 68 KB
+        of the render-blocking stylesheet). Without script, plainly. */}
+    {jaSheets.map((href) => <link rel="stylesheet" href={href} media="print" {...applyOnLoad} />)}
+    {/* One <noscript> a sheet: Astro hoists a link out of a <noscript> when
+        the link comes from an expression, and the sheet then blocks. */}
+    {jaSheets.map((href) => <noscript><link rel="stylesheet" href={href} /></noscript>)}
     <BaseHead lang={lang} title={title} noindex={noindex} />
     {/* Reveals' start states are scoped to html.js and so never apply without
         script; this pins them visible all the same, should a start value
@@ -126,7 +178,9 @@ const preloads = lang === 'en' ? [plexSansLatin, cormorantLatin500] : [cormorant
   <body>
     <a href="#main" class="skip-link">{ui.skipLink}</a>
     <slot />
-    <CookieBanner client:idle strings={ui.cookie} />
+    {/* client:load: it is server-rendered and may be showing from the first
+        paint (see CookieBanner), so its buttons should work at once. */}
+    <CookieBanner client:load strings={ui.cookie} />
     <script>
       import { startMotion } from '@/motion';
       startMotion();

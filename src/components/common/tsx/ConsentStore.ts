@@ -25,16 +25,36 @@ const GTM_ID = import.meta.env.PUBLIC_GTM_ID as string | undefined;
 
 let injected = false;
 
-export function getConsent(): Consent {
-  if (typeof localStorage === "undefined") return "unset";
+/**
+ * The choice made on this visit. Storage can refuse to hold it: Safari's
+ * private mode throws on writing, and Chrome's "Block all cookies and site
+ * data" throws on merely touching `localStorage` (even `typeof localStorage`
+ * throws there). The choice then holds here for the visit, and the banner asks
+ * again next time -- the conservative direction to fail in.
+ */
+let chosen: Consent = "unset";
+
+/** Every touch of storage goes through here, and none of them throws. */
+function readStored(): Consent {
   try {
-    const v = localStorage.getItem(STORAGE_KEY);
+    const v = window.localStorage.getItem(STORAGE_KEY);
     return v === "granted" || v === "denied" ? v : "unset";
   } catch {
-    // Private mode or blocked storage. Treat as undecided: the banner shows
-    // again next visit, which is the conservative direction to fail in.
     return "unset";
   }
+}
+
+function store(value: Consent) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, value);
+  } catch {
+    // Refused: `chosen` holds it for this visit.
+  }
+}
+
+export function getConsent(): Consent {
+  if (typeof window === "undefined") return "unset";
+  return chosen !== "unset" ? chosen : readStored();
 }
 
 /**
@@ -57,11 +77,8 @@ function injectGtm() {
 }
 
 function write(value: Consent) {
-  try {
-    localStorage.setItem(STORAGE_KEY, value);
-  } catch {
-    // The choice still holds for this visit.
-  }
+  chosen = value;
+  store(value);
   window.dispatchEvent(new CustomEvent(EVENT, { detail: value }));
 }
 
@@ -115,22 +132,47 @@ export function onConsentSettings(cb: () => void) {
 }
 
 /**
- * Called once on load. Re-injects for a visitor who already consented, so the
+ * A choice made on the server-rendered banner before it hydrated. The head
+ * script (layout.astro) hears that tap, hides the banner at once and leaves
+ * the choice here, on <html>; nothing else acts on it, so GTM still loads only
+ * from grant(), below. Read once, and removed.
+ */
+const EARLY_ATTR = "data-consent-early";
+
+function takeEarlyChoice(): Consent {
+  const root = document.documentElement;
+  const v = root.getAttribute(EARLY_ATTR);
+  root.removeAttribute(EARLY_ATTR);
+  return v === "granted" || v === "denied" ? v : "unset";
+}
+
+/**
+ * Called once on load, by the banner. Carries out a choice tapped before it
+ * hydrated; otherwise re-injects for a visitor who already consented, so the
  * choice persists across visits without asking again.
  */
 export function initConsent() {
-  if (getConsent() === "granted") injectGtm();
+  const early = takeEarlyChoice();
+  if (early === "granted") grant();
+  else if (early === "denied") deny();
+  else if (getConsent() === "granted") injectGtm();
 }
 
 /** True when a tag manager is actually configured -- no ID, no banner. */
 export const analyticsConfigured = Boolean(GTM_ID);
 
 function subscribe(cb: () => void) {
+  // A choice made in another tab is newer than this visit's.
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== STORAGE_KEY && e.key !== null) return;
+    chosen = "unset";
+    cb();
+  };
   window.addEventListener(EVENT, cb);
-  window.addEventListener("storage", cb);
+  window.addEventListener("storage", onStorage);
   return () => {
     window.removeEventListener(EVENT, cb);
-    window.removeEventListener("storage", cb);
+    window.removeEventListener("storage", onStorage);
   };
 }
 

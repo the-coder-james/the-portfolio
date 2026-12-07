@@ -165,3 +165,48 @@ test.describe("E2E-32 without script on a phone", () => {
     });
   }
 });
+
+// P6-QA-03: every section pads itself by --nav-h. The stylesheet's value is
+// what the first layout uses; the header measures its bar once it hydrates.
+// They must agree at every width (and under a status bar), or the whole page
+// moves at hydration -- 8px on a phone when the CSS said 64px for a 56px bar
+// (a layout shift on every first view).
+test.describe("E2E-30 --nav-h as served is the header's real height", () => {
+  /** The measured --nav-h, and what the stylesheet alone gives. */
+  const navH = (page: Page) =>
+    page.evaluate(() => {
+      const root = document.documentElement;
+      const measured = root.style.getPropertyValue("--nav-h");
+      root.style.removeProperty("--nav-h");
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:absolute;top:0;width:1px;height:var(--nav-h)";
+      document.body.append(probe);
+      const css = probe.getBoundingClientRect().height;
+      probe.remove();
+      root.style.setProperty("--nav-h", measured);
+      return { measured: parseFloat(measured), css };
+    });
+
+  for (const lang of LANGS) {
+    test(`${lang}: PC and phone widths`, async ({ page, isMobile }) => {
+      test.skip(isMobile, "widths are set explicitly");
+      await page.goto(pathOf(lang));
+      await settle(page);
+      for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [767, 900], [390, 844], [360, 640]] as const) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(async () => (await navH(page)).measured, `${width}px`).toBe((await navH(page)).css);
+      }
+    });
+  }
+
+  test("a phone with a status bar over the page", async ({ page, context, isMobile }) => {
+    test.skip(!isMobile, "the phone's layout");
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, left: 0, right: 0, bottom: 34 } });
+    await page.goto(pathOf("en"));
+    await settle(page);
+    const m = await navH(page);
+    expect(m.measured).toBe(56 + 47);
+    expect(m.css).toBe(m.measured);
+  });
+});

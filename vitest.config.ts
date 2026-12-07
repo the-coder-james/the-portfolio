@@ -5,7 +5,14 @@
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 
-const alias = { "@": fileURLToPath(new URL("./src", import.meta.url)) };
+// The site runs its React-API islands on Preact (astro.config.mjs); the unit
+// tests resolve React the same way.
+const alias = {
+  "@": fileURLToPath(new URL("./src", import.meta.url)),
+  react: "preact/compat",
+  "react-dom": "preact/compat",
+  "react/jsx-runtime": "preact/jsx-runtime",
+};
 
 export default defineConfig({
   resolve: { alias },

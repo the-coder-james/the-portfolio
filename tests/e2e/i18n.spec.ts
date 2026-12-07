@@ -140,3 +140,45 @@ test.describe("E2E-33 Japanese headings break between phrases", () => {
     expect(splits).toEqual([]);
   });
 });
+
+// P6-QA-05 (WCAG 3.1.2): Japanese inside English copy -- the project
+// descriptions name clients as they write themselves (永峰大吾建築設計事務所)
+// -- is marked lang="ja", so a screen reader voices it in Japanese and it is
+// set in the Japanese face. Every text node on the English page holding
+// Japanese script sits in a lang="ja" element: the server's markup, the
+// hydrated Works index in both views, and its "Show more" on a phone.
+test.describe("E2E-29 Japanese words in English copy are marked", () => {
+  const unmarked = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => {
+      const out: string[] = [];
+      const jp = /[\p{sc=Hira}\p{sc=Kana}\p{sc=Han}]/u;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement!;
+        if (el.closest("script, style, noscript, template") || !jp.test(n.textContent ?? "")) continue;
+        const lang = el.closest("[lang]")?.getAttribute("lang") ?? "";
+        if (!/^ja\b/.test(lang)) out.push(`${el.tagName.toLowerCase()}.${el.className}: ${(n.textContent ?? "").trim().slice(0, 40)}`);
+      }
+      return out;
+    });
+
+  test("on the English page, as served and hydrated, in both views", async ({ page, isMobile }) => {
+    await open(page, "works", "en");
+    expect(await unmarked(page)).toEqual([]);
+    if (isMobile) {
+      const more = page.locator("button.works-more");
+      while (await more.isVisible()) await more.click();
+    }
+    await page.getByRole("button", { name: "Grid view" }).click();
+    await expect(page.getByRole("button", { name: "Grid view" })).toHaveAttribute("aria-pressed", "true");
+    expect(await unmarked(page)).toEqual([]);
+  });
+
+  test("as served, without script", async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL });
+    const page = await ctx.newPage();
+    await page.goto("");
+    expect(await unmarked(page)).toEqual([]);
+    await ctx.close();
+  });
+});

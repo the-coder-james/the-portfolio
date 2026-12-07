@@ -138,5 +138,10 @@ export function reel(root: HTMLElement) {
       if (counter) counter.textContent = "01";
       apply(null);
     };
-  });
+  },
+    undefined,
+    // A pure measure of the layout running (fits tries every layout and
+    // keeps the best: it would rearrange the frames under the reader).
+    () => fitsIn(viewport, boxes),
+  );
 }

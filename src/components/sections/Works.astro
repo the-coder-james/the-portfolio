@@ -5,7 +5,7 @@ import { WorksIndex, type WorkItem } from "@/components/works/WorksIndex"
 import { QUALITY, pictureWidths, imageSet, projectImage } from "@/lib/images"
 import type { Content, Project } from "@/lib/content"
 import { isCodeLink } from "@/lib/works"
-import { displayReveal, type Lang } from "@/lib/i18n"
+import { displayReveal, langRuns, type Lang } from "@/lib/i18n"
 
 /**
  * Works, the main act: the eight featured works as editorial rows in the dark
@@ -108,7 +108,8 @@ const strings = {
                   <p class="work-meta">
                     {meta(p).map((m) => <span>{m}</span>)}
                   </p>
-                  <p class="featured-desc">{p.description}</p>
+                  {/* Japanese names in English copy are marked lang="ja" (langRuns). */}
+                  <p class="featured-desc">{langRuns(p.description, content.lang).map((r) => (r.lang ? <span lang={r.lang}>{r.text}</span> : r.text))}</p>
                   {p.siteurl
                     ? <a class="text-link" href={p.siteurl}>{isCodeLink(p.siteurl) ? t.viewCode : t.visit}<span class="sr-only">: {p.title}</span></a>
                     : <p class="work-nolink">{t.noLink}{p.reason && <span>. {p.reason}</span>}</p>}
@@ -137,7 +138,7 @@ const strings = {
       <h3 class="works-subhead">{t.all}</h3>
       <p class="works-count">{t.count.replace("{n}", String(content.projects.length))}</p>
     </div>
-    <WorksIndex client:idle items={items} facets={content.facets} strings={strings} />
+    <WorksIndex client:idle lang={content.lang} items={items} facets={content.facets} strings={strings} />
   </div>
 </section>
 

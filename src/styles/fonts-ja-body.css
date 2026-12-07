@@ -1,0 +1,7 @@
+/* The Japanese body face's @font-face rules (~120 unicode-range slices).
+   Only the Japanese page loads it (layout.astro), without blocking the first
+   paint. The English page's few Japanese words at body size (the language
+   switch, client names in the project descriptions, marked lang="ja") take
+   the system's Japanese face: ~31 KB gzipped of rules and their slices were
+   too much for a handful of words (P6-QA-06). */
+@import "@fontsource/noto-sans-jp/400.css";

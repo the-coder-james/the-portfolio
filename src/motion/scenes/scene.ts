@@ -63,7 +63,12 @@ function watchRoom(onChange: () => void): () => void {
  * that revert (so it has the last word on any inline style left behind).
  *
  * It checks again as the window changes size, and as the header or the
- * consent banner change the room the scene has.
+ * consent banner change the room the scene has; and when a font finishes
+ * loading, it measures the layout it is running (`holds`, by default `fits`)
+ * and rebuilds only if that no longer fits -- the Japanese faces arrive after
+ * the first paint (layout.astro), and a description with a few Japanese
+ * words re-wrapped under the reel's fit (phase 6). Font slices keep arriving
+ * as the reader scrolls, so it never rebuilds a layout that still fits.
  *
  * Returns the function that stops the scene for good.
  */
@@ -73,6 +78,7 @@ export function fittedScene(
   fits: () => boolean,
   setup: () => void | (() => void),
   otherwise?: () => void | (() => void),
+  holds: () => boolean = fits,
 ): () => void {
   let ctx: gsap.Context | null = null;
   let extra: void | (() => void);
@@ -111,9 +117,14 @@ export function fittedScene(
   };
   addEventListener("resize", later);
   const unwatch = watchRoom(later);
+  const onFonts = () => {
+    if (root.classList.contains(layout) && !holds()) later();
+  };
+  document.fonts?.addEventListener("loadingdone", onFonts);
   return () => {
     clearTimeout(timer);
     removeEventListener("resize", later);
+    document.fonts?.removeEventListener("loadingdone", onFonts);
     unwatch();
     down();
   };

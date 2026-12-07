@@ -1,5 +1,5 @@
 ---
-import { displayReveal, type Lang } from "@/lib/i18n"
+import type { Lang } from "@/lib/i18n"
 import type { Content } from "@/lib/content"
 
 /**
@@ -41,9 +41,23 @@ const cards = [40, 152, 264];
 
 <section id="home" class:list={["hero", { "hero-ja": ja }]} aria-labelledby="home-title" tabindex="-1">
   <div class="hero-inner wrap" data-reveal-group>
+    {/* The Japanese catch is its own grid item, placed by its grid area: on
+        PC the right-hand column (read first, as tategaki is read from the
+        right), on a phone the first line. First in the markup too, so the
+        reading order is the order it is seen (WCAG 1.3.2, P6-QA-04). */}
+    {ja && (
+      <h1 id="home-title" class="hero-catch hero-catch-vertical">
+        {phrases(hero.catch).map((p) => <span>{p}</span>)}
+      </h1>
+    )}
     <div class="hero-copy">
       <p class="hero-eyebrow">{hero.eyebrow}</p>
-      {!ja && <h1 id="home-title" class="hero-catch" data-reveal={displayReveal(content.lang)}>{hero.catch}</h1>}
+      {/* The catch is never hidden for a reveal: it is the page's largest text,
+          what the reader came for, and the paint the page is timed by (LCP);
+          held for the motion module it read 9s on a slow phone. The first
+          visit's entrance is the opening card; the frame, the numbers and
+          the mirror still move. */}
+      {!ja && <h1 id="home-title" class="hero-catch">{hero.catch}</h1>}
       <p class="hero-lede">{hero.lede}</p>
       <a class="btn-pill" href={hero.cta.href}>{hero.cta.label}</a>
     </div>
@@ -90,17 +104,11 @@ const cards = [40, 152, 264];
       </div>
     </figure>
 
-    {ja
-      ? (
-        <h1 id="home-title" class="hero-catch hero-catch-vertical">
-          {phrases(hero.catch).map((p) => <span data-reveal="ink">{p}</span>)}
-        </h1>
-      )
-      : (
-        <p class="hero-vertical" aria-hidden="true" lang={mirror.lang}>
-          {phrases(mirror.catch).map((p) => <span data-reveal="ink">{p}</span>)}
-        </p>
-      )}
+    {!ja && (
+      <p class="hero-vertical" aria-hidden="true" lang={mirror.lang}>
+        {phrases(mirror.catch).map((p) => <span data-reveal="ink">{p}</span>)}
+      </p>
+    )}
 
     <dl class="kpi-strip">
       {content.kpis.map((k) => (

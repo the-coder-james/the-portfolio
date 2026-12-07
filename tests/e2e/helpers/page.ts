@@ -32,7 +32,11 @@ export async function settle(page: Page, { timeout = 30_000 } = {}) {
   } catch (e) {
     throw new Error(`page never became ready: ${JSON.stringify(await readiness(page))}`, { cause: e });
   }
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // Once more if it fails: straight after a navigation commits, Playwright
+  // can lose the promise with the old document ("Resulting promise was
+  // garbage collected").
+  const fonts = () => page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await fonts().catch(fonts);
   // A still scroll means two polls in a row at the same position. Forget the
   // previous call's last position first: straight after goBack() the first
   // poll would otherwise match where the last settle() left off.

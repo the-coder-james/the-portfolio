@@ -26,6 +26,19 @@ import {
  * The footer's "Cookie settings" reopens it, so a choice can be changed or
  * withdrawn as easily as it was made. Reopened, it says what the current
  * choice is and takes focus, since the visitor just asked for it.
+ *
+ * It is server-rendered, pending: the inline head script (layout.astro) marks
+ * html.consent-ask when no choice is stored, and CSS shows the pending banner
+ * only then. So it paints with the page instead of popping in once this
+ * island hydrates -- late on a slow phone, where it was the page's largest
+ * paint (LCP 9s, phase 6) -- and a visitor who has chosen never sees it.
+ * Hydrated, it takes over: visible is decided here from then on.
+ *
+ * A tap on the pending banner, before this island has hydrated (about a
+ * second on a slow phone), is not lost: the head script hears it through the
+ * buttons' data-consent, hides the banner at once and leaves the choice on
+ * <html>, and initConsent() carries it out here -- so GTM still loads only
+ * from grant(), once this code runs, and Decline loads nothing at all.
  */
 export interface CookieStrings {
   label: string;
@@ -40,7 +53,9 @@ export interface CookieStrings {
 const GAP = 16;
 
 export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
-  const [visible, setVisible] = useState(false);
+  // null: not decided yet (the server render, and the first client render it
+  // hydrates); then true or false.
+  const [visible, setVisible] = useState<boolean | null>(null);
   const [current, setCurrent] = useState<Consent>("unset");
   const firstButton = useRef<HTMLButtonElement>(null);
   const bannerRef = useRef<HTMLElement>(null);
@@ -48,7 +63,7 @@ export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
   useEffect(() => {
     // Re-injects GTM for a visitor who already accepted on a previous visit.
     initConsent();
-    if (analyticsConfigured && getConsent() === "unset") setVisible(true);
+    setVisible(analyticsConfigured && getConsent() === "unset");
     return onConsentSettings(() => {
       if (!analyticsConfigured) return;
       setCurrent(getConsent());
@@ -58,7 +73,7 @@ export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
 
   // Reopened on request: move focus into the banner.
   useEffect(() => {
-    if (visible && current !== "unset") firstButton.current?.focus();
+    if (visible === true && current !== "unset") firstButton.current?.focus();
   }, [visible, current]);
 
   // The banner does not block the page, so a control tabbed to under it must
@@ -67,7 +82,7 @@ export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
   // (global.css). Cleared when the banner goes.
   useLayoutEffect(() => {
     const el = bannerRef.current;
-    if (!visible || !el) return;
+    if (visible !== true || !el) return;
     const root = document.documentElement;
     const sync = () => root.style.setProperty("--banner-h", `${Math.max(0, Math.ceil(window.innerHeight - el.getBoundingClientRect().top))}px`);
     sync();
@@ -92,7 +107,7 @@ export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
   // control: the lift moved the reel on a frame under the focused link. The
   // reel leaves the banner's height free and brings the frame round itself.
   useEffect(() => {
-    if (!visible) return;
+    if (visible !== true) return;
     let raf = 0;
     const onFocus = (e: FocusEvent) => {
       const el = e.target;
@@ -116,7 +131,7 @@ export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
     };
   }, [visible]);
 
-  if (!visible) return null;
+  if (!analyticsConfigured || visible === false) return null;
 
   const choose = (fn: () => boolean | void) => () => {
     const mustReload = fn() === true;
@@ -127,17 +142,23 @@ export function CookieBanner({ strings: t }: { strings: CookieStrings }) {
   };
 
   return (
-    <aside ref={bannerRef} className="cookie-banner" role="complementary" aria-label={t.label}>
+    <aside
+      ref={bannerRef}
+      className="cookie-banner"
+      role="complementary"
+      aria-label={t.label}
+      data-pending={visible === null ? "" : undefined}
+    >
       <p className="cookie-banner-text">
         {t.text}
         {current === "granted" && ` ${t.grantedNote}`}
         {current === "denied" && ` ${t.deniedNote}`}
       </p>
       <div className="cookie-banner-actions">
-        <button type="button" className="cookie-btn" onClick={choose(deny)} ref={firstButton}>
+        <button type="button" className="cookie-btn" data-consent="denied" onClick={choose(deny)} ref={firstButton}>
           {t.decline}
         </button>
-        <button type="button" className="cookie-btn cookie-btn-accept" onClick={choose(grant)}>
+        <button type="button" className="cookie-btn cookie-btn-accept" data-consent="granted" onClick={choose(grant)}>
           {t.accept}
         </button>
       </div>

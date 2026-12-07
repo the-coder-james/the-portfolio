@@ -63,3 +63,27 @@ test.describe("E2E-39 the Japanese hero on a phone uses the whole width (P2-QA-0
     });
   }
 });
+
+// P6-QA-04: the hero is read in the order it is seen (WCAG 1.3.2), the <h1>
+// before the words under it. The Japanese catch is its own grid item, placed
+// by grid areas: on a phone it is the first line on screen, so it is first in
+// the markup too (it was last, after the copy and the frame).
+test.describe("E2E-39 the hero reads in the order it is seen (P6-QA-04)", () => {
+  for (const lang of ["en", "ja"] as Lang[]) {
+    test(`${lang}: the h1 comes before the copy, and on a phone the markup runs top to bottom`, async ({ page, isMobile }) => {
+      await open(page, "home", lang);
+      const m = await page.evaluate(() => {
+        const parts = [".hero-eyebrow", "h1", ".hero-lede", ".hero-copy .btn-pill", ".hero-frame", ".kpi-strip"].map(
+          (s) => document.querySelector(`#home ${s}`)!,
+        );
+        const name = (el: Element) => (el.tagName === "H1" ? "h1" : el.className.split(" ")[0]);
+        const dom = [...parts].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)).map(name);
+        const seen = [...parts].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(name);
+        return { dom, seen };
+      });
+      expect(m.dom.indexOf("h1")).toBeLessThan(m.dom.indexOf("hero-lede"));
+      expect(m.dom.indexOf("h1")).toBeLessThan(m.dom.indexOf("hero-frame"));
+      if (isMobile) expect(m.dom).toEqual(m.seen);
+    });
+  }
+});

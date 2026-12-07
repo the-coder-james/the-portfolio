@@ -1,0 +1,6 @@
+/* The Japanese display face's @font-face rules (~120 of them: the face is cut
+   into unicode-range slices). Both pages load it, without blocking the first
+   paint (layout.astro): the English page sets Japanese in display type too,
+   in its ghost headings and the hero's vertical catch. Until it arrives that
+   text is set in the system's Japanese face, then swaps. */
+@import "@fontsource/shippori-mincho-b1/500.css";

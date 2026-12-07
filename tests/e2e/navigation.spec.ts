@@ -151,6 +151,51 @@ test.describe("E2E-14 landing on a hash", () => {
     });
   }
 
+  // P6-QA-07: the browser's own fragment scroll runs before any island, and
+  // html's smooth scroll-behavior applied to it: with the header hydrating
+  // late (a slow phone) the page glided through every section on its way
+  // down, and a scene built mid-glide could keep that place. It jumps.
+  test("with the header late, the landing jumps to the section and never glides", async ({ page }) => {
+    // Only the header's chunk is late: the rest of the page (the motion
+    // module, its scenes) starts on time, around the browser's own landing.
+    await page.route(/\/_astro\/Header\.[^/]+\.js$/, async (route) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      await route.continue().catch(() => {});
+    });
+    await page.addInitScript(() => {
+      const ys: number[] = [];
+      (window as unknown as { __qaEarlyYs: number[] }).__qaEarlyYs = ys;
+      addEventListener("scroll", () => {
+        if (document.querySelector("astro-island[ssr] .site-header")) ys.push(Math.round(scrollY));
+      });
+    });
+    await page.goto("#journey");
+    await settle(page);
+    const ys = await page.evaluate(() => (window as unknown as { __qaEarlyYs: number[] }).__qaEarlyYs);
+    expect(ys.length, "the browser placed the page before the header hydrated").toBeGreaterThan(0);
+    // A jump is one position (two, should late layout move the section); a
+    // glide passes through many on the way down.
+    expect(new Set(ys).size, `positions before hydration: ${ys.slice(0, 12).join(", ")}`).toBeLessThanOrEqual(2);
+    expect(Math.abs(await sectionTop(page, "journey"))).toBeLessThanOrEqual(1);
+  });
+
+  // The jump above holds scroll-behavior at auto as the page loads, and
+  // ScrollTrigger reads it once: had it read auto, every later refresh (a
+  // scene re-fitted as the room it has changes) measured mid-glide and left
+  // the reader 2,000px short of the section they were on.
+  test("after a landing on a hash, a scene's re-fit keeps the reader on the section", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the pinned scenes are PC's");
+    await page.goto("#contact");
+    await settle(page);
+    expect(Math.abs(await sectionTop(page, "contact"))).toBeLessThanOrEqual(1);
+    // The room the scenes have changed (as when the banner comes or goes):
+    // each re-checks its fit, tearing down and rebuilding (scene.ts).
+    await page.evaluate(() => document.documentElement.style.setProperty("--banner-h", "0px"));
+    await page.waitForTimeout(400);
+    await settle(page);
+    expect(Math.abs(await sectionTop(page, "contact"))).toBeLessThanOrEqual(1);
+  });
+
   test("an unknown hash is left alone at the top of the page", async ({ page }) => {
     await page.goto("#bogus");
     await settle(page);

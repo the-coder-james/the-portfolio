@@ -99,7 +99,78 @@ test.describe("E2E-16 after Accept", () => {
   });
 });
 
+/** Holds every script for `ms`: a slow phone, where islands hydrate late. */
+const delayScripts = (page: Page, ms: number) =>
+  page.route(/\/_astro\/[^?#]+\.js(?:[?#].*)?$/, async (route) => {
+    await new Promise((r) => setTimeout(r, ms));
+    await route.continue().catch(() => {});
+  });
+
+// P6-QA-02: the banner is server-rendered and shows from the first paint, a
+// second or so before its island hydrates on a slow phone. A choice made in
+// that window counts: the head script hides the banner at once and the island
+// carries the choice out when it hydrates (nothing loads before that, and
+// nothing at all for Decline).
+test.describe("E2E-16 a choice made before the banner hydrates", () => {
+  test.use({ allowGtm: true });
+
+  for (const [name, stored] of [["Accept", "granted"], ["Decline", "denied"]] as const) {
+    test(`${name}, tapped on the server's banner, counts`, async ({ page, external }) => {
+      await delayScripts(page, 2500);
+      await page.goto("#home", { waitUntil: "commit" });
+      await expect(banner(page)).toBeVisible();
+      await expect(page.locator("astro-island[ssr] .cookie-banner"), "not hydrated yet").toHaveCount(1);
+      await banner(page).getByRole("button", { name }).click();
+      // At once, before the island exists: the tap was seen.
+      await expect(banner(page)).toBeHidden({ timeout: 500 });
+      await expect(page.locator("astro-island[ssr] .cookie-banner")).toHaveCount(1);
+      await expect(loaders(page)).toHaveCount(0);
+      expect(external).toEqual([]);
+      // Then the island hydrates and carries it out.
+      await settle(page);
+      expect(await page.evaluate(() => localStorage.getItem("analytics-consent"))).toBe(stored);
+      await expect(loaders(page)).toHaveCount(stored === "granted" ? 1 : 0);
+      await expect(banner(page)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Cookie settings" })).toBeVisible();
+      if (stored === "denied") expect(external).toEqual([]);
+    });
+  }
+});
+
 test.describe("E2E-16 blocked storage", () => {
+  // P6-QA-01: Chrome's "Block all cookies and site data" makes the storage
+  // objects themselves throw on access (not only their methods): `typeof
+  // localStorage` throws. The banner asks all the same, the choice holds for
+  // the visit, every island hydrates, and nothing throws.
+  test.describe("storage refused outright", () => {
+    test.use({ allowGtm: true });
+
+    test("the banner asks from the first paint, Accept works for the visit, no errors", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.addInitScript(() => {
+        for (const key of ["localStorage", "sessionStorage"]) {
+          Object.defineProperty(window, key, {
+            configurable: true,
+            get() {
+              throw new DOMException("The operation is insecure.", "SecurityError");
+            },
+          });
+        }
+      });
+      await page.goto("#home", { waitUntil: "commit" });
+      await expect(banner(page)).toBeVisible();
+      // Every island hydrates (the footer's "Cookie settings" read storage as
+      // it rendered, and threw).
+      await settle(page, { timeout: 10_000 });
+      await banner(page).getByRole("button", { name: "Accept" }).click();
+      await expect(banner(page)).toBeHidden();
+      await expect(loaders(page)).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Cookie settings" })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  });
+
   test("the banner still asks and the page raises no errors", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
