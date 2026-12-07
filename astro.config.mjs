@@ -52,7 +52,17 @@ export default defineConfig({
         'radix-ui', /^@radix-ui\//, 'lucide-react',
         // Radix's own React-dependent dependencies.
         '@floating-ui/react-dom', /^react-remove-scroll/, 'react-style-singleton',
-        'use-callback-ref', 'use-sidecar', 'use-sync-external-store',
+        'use-callback-ref', 'use-sidecar',
+      ],
+    },
+    resolve: {
+      alias: [
+        // Radix's react-use-is-hydrated imports this shim, a CommonJS backport
+        // of React 18's useSyncExternalStore. Preact's compat layer has the
+        // hook itself; and bundled for the dev server's render the shim threw
+        // ("module is not defined": Vite's dev SSR does not convert CommonJS
+        // in a noExternal package, the production build does).
+        { find: /^use-sync-external-store\/shim(\/index\.js)?$/, replacement: 'preact/compat' },
       ],
     },
   },

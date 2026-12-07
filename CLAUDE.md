@@ -14,6 +14,7 @@ npm run og        # Regenerate public/og-image.png; needs `npm run preview`
 
 npm test               # Everything below, in order
 npm run check:types    # astro check, fails on warnings
+npm run check:dev      # astro dev renders both pages, no [ERROR] in its log
 npm run test:static    # Vitest: palette contrast, source invariants, JA overlay shape, image set
 npm run test:unit      # Vitest: ConsentStore, the content layer, the Works filters, the motion helpers
 npm run test:dist      # Builds dist/ and dist-e2e/, then checks both builds
@@ -77,7 +78,13 @@ instead of React's ~54 KB gzipped). `@types/react` stays for type-checking.
 Packages written for React that the islands import must be bundled for the
 server render too, or Node loads them unaliased and finds no `react`:
 `vite.ssr.noExternal` in `astro.config.mjs` lists Radix, lucide and Radix's
-own React dependencies -- a new one goes there. Vitest aliases the same way
+own React dependencies -- a new one goes there, unless it is CommonJS: the
+dev server's render does not convert CommonJS in a `noExternal` package (the
+build does), so `yarn dev` failed with "module is not defined" while every
+build test passed. `use-sync-external-store/shim` (Radix's
+react-use-is-hydrated) is aliased to `preact/compat` instead, which has the
+hook; `npm run check:dev` (part of `npm test`) renders both pages in dev to
+catch the next one. Vitest aliases the same way
 (`vitest.config.ts`). Preact hydrates sooner than React did: an island's
 first effect can now run before the browser's own load-time work (see the
 header's landing on a hash).
