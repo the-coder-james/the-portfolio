@@ -19,7 +19,6 @@ import techsEn from "@/assets/techs.json";
 import providersEn from "@/assets/projectprovider.json";
 import contactEn from "@/assets/contact.json";
 import methodEn from "@/assets/method.json";
-import featuredJson from "@/assets/works.featured.json";
 
 import dataJa from "@/assets/ja/data.json";
 import experienceJa from "@/assets/ja/experience.json";
@@ -70,7 +69,7 @@ type RawProject = (typeof projectsEn)[number];
 type Named = Record<string, { name: string }>;
 
 export interface Project {
-  /** The English title: the stable key (works.featured.json matches on it). */
+  /** The English title: the stable key. */
   key: string;
   title: string;
   date: string;
@@ -124,6 +123,18 @@ const byDateDesc = (a: Project, b: Project) => {
   return n(b.date) - n(a.date);
 };
 
+/** How many works the Works chapter features. */
+export const FEATURED_COUNT = 8;
+
+/**
+ * The featured works, derived from the data so a new project is featured
+ * without anyone editing a list: the most recent personal projects first,
+ * then the most recent client work until there are eight. `projects` is
+ * already newest first.
+ */
+export const pickFeatured = (projects: Project[]) =>
+  [...projects.filter((p) => p.personal), ...projects.filter((p) => !p.personal)].slice(0, FEATURED_COUNT);
+
 const SOURCES = {
   en: { data: dataEn, experience: experienceEn, projects: projectsEn, tags: tagsEn, roles: rolesEn, techs: techsEn, providers: providersEn, contact: contactEn, method: methodEn },
   ja: { data: dataJa, experience: experienceJa, projects: projectsJa, tags: tagsJa, roles: rolesJa, techs: techsJa, providers: providersJa, contact: contactJa, method: methodJa },
@@ -144,11 +155,8 @@ function build(lang: Lang) {
   const method = overlay(methodEn, layer?.method);
 
   const projects = rawProjects.map((p, i) => resolveProject(p, projectsEn[i], names)).sort(byDateDesc);
-  const featured = featuredJson.titles
-    .map((t) => projects.find((p) => p.key === t))
-    .filter((p): p is Project => Boolean(p));
+  const featured = pickFeatured(projects);
 
-  
   const sites = uniqueSites(projectsEn);
   const since = data.user.since;
   const years = new Date().getFullYear() - data.user.professional;

@@ -29,7 +29,7 @@
   },
   {
     "title" : "Restandard",
-    "date" : "2011.4.8",
+    "date" : "2019.4.8",
     "tags" : ["1"],
     "role" : 1,
     "tech": 1,
@@ -535,15 +535,15 @@
   {
     "title" : "the-usage-monitor",
     "date" : "2026.6.11",
-    "tags" : ["5"],
+    "tags" : ["8"],
     "role" : 1,
-    "tech": 3,
+    "tech": 5,
     "provider": 2,
     "image" : {
       "url" : "projects/usagemonitor.jpg",
       "alt" : "usagemonitor"
     },
-    "description" : "A macOS menu-bar app that shows your Claude subscription usage (5-hour session % and 7-day weekly %) with Liquid Glass styling (macOS 26). macOS-only. ",
+    "description" : "A tray app for macOS, Windows and Linux that shows your Claude subscription usage, the 5-hour session and the 7-day weekly window, as two percentages in the menu bar or system tray. A click opens a popover with both bars, the last day and week of usage, Claude's service status and alerts at 80% and 95%. Written in Rust with Tauri.",
     "siteurl" : "https://github.com/the-coder-james/the-usage-monitor"
   },
   {
@@ -560,5 +560,19 @@
     "description" : "Multi-site health & SEO monitoring system. Runs scheduled Playwright checks against deployed client sites, sends critical alerts to Chatwork, and emits daily status digests to Google Sheets.",
     "siteurl" : false,
     "siteurl-reason" : "The site is not accessible as this is a company proprietary app."
+  },
+  {
+    "title" : "the-refresher",
+    "date" : "2026.12.1",
+    "tags" : ["8"],
+    "role" : 1,
+    "tech": 5,
+    "provider": 2,
+    "image" : {
+      "url" : "projects/refresher.jpg",
+      "alt" : "refresher"
+    },
+    "description" : "Keeps iOS apps sideloaded with a free Apple ID from expiring after seven days. Register each app's source folder once, and it rebuilds or re-signs and reinstalls whatever is about to expire, from the command line, a desktop app with a menu bar icon, or on its own in the background over Wi-Fi. Written in Rust; builds Flutter, Expo and native Xcode projects, and never uninstalls an app, so its data stays on the phone.",
+    "siteurl" : "https://github.com/the-coder-james/the-refresher"
   }
 ]

@@ -133,9 +133,11 @@ Japanese one to a browser that prefers Japanese (`.ja-hint`), never forces it.
 - Derived, never typed: the "sites shipped" KPI is the count of distinct
   `siteurl`s in `projectlist.json`, and About's "Projects Shipped" stat shows
   the same number; years professional is `now - user.professional`.
-- `works.featured.json` lists the eight featured works by English title: the
-  most recent personal projects (provider 2) first, then the most recent client
-  work. Every project still appears in the full index.
+- The eight featured works are derived too (`pickFeatured()` in
+  `content.ts`): the most recent personal projects (provider 2) first, then
+  the most recent client work until there are eight. Never a typed list: a
+  project added to `projectlist.json` is featured if the rule picks it. Every
+  project still appears in the full index.
 - `method.json` is the four-step Method chapter.
 - About, Experience and Works data keep the shape they always had; new copy
   goes in new keys (`data.json`'s `hero`, `message`, `ui`).
