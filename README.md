@@ -85,8 +85,7 @@ All text and data live in `src/assets/*.json`:
 | File | What it holds |
 | :-- | :-- |
 | `data.json` | The profile, the copy, the interface strings and the SEO metadata |
-| `projectlist.json` | The project entries |
-| `works.featured.json` | The eight featured works |
+| `projectlist.json` | The project entries. The eight featured works are picked from it: the newest personal projects first, then the newest client work |
 | `method.json` | The four-step Method chapter |
 | `experience.json` | The career timeline |
 | `contact.json` | The contact details |

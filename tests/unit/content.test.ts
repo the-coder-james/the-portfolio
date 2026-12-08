@@ -1,9 +1,8 @@
 // UT-10: the content layer (src/lib/content.ts) -- how a translation overlay
 // merges, and what each language resolves to.
 import { describe, expect, it } from "vitest";
-import { getContent, getMirror, overlay, uniqueSites, CHAPTERS } from "@/lib/content";
+import { getContent, getMirror, overlay, uniqueSites, CHAPTERS, FEATURED_COUNT } from "@/lib/content";
 import projects from "@/assets/projectlist.json";
-import featured from "@/assets/works.featured.json";
 
 describe("overlay()", () => {
   it("merges objects key by key and ignores keys the base lacks", () => {
@@ -49,11 +48,17 @@ describe("getContent()", () => {
     expect(en.projects.every((p) => !/^\d+$/.test(p.role) && !/^\d+$/.test(p.tech))).toBe(true);
   });
 
-  it("finds all eight featured works, personal projects first", () => {
-    expect(en.featured.map((p) => p.key)).toEqual(featured.titles);
-    expect(en.featured).toHaveLength(8);
+  it("features eight works: the newest personal projects, then the newest client work", () => {
+    const personal = en.projects.filter((p) => p.personal);
+    const client = en.projects.filter((p) => !p.personal);
+    expect(en.featured).toHaveLength(FEATURED_COUNT);
+    expect(en.featured.map((p) => p.key)).toEqual([...personal, ...client].slice(0, FEATURED_COUNT).map((p) => p.key));
+    // Newest first within each group, and no client work before a personal project.
     const firstClient = en.featured.findIndex((p) => !p.personal);
     expect(en.featured.slice(firstClient).every((p) => !p.personal)).toBe(true);
+    // A project added to the data is featured without editing a list.
+    expect(en.featured[0].key).toBe(personal[0].key);
+    expect(ja.featured.map((p) => p.key)).toEqual(en.featured.map((p) => p.key));
   });
 
   it("keeps links and images from English on the Japanese page", () => {

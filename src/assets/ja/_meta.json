@@ -706,9 +706,9 @@
     {
       "file": "projectlist.json",
       "path": "[38].description",
-      "en": "Liquid Glass styling (macOS 26)",
-      "ja": "…Liquid Glassのデザインを採用…",
-      "issue": "Check tone: this is a non-client personal tool; Claude mentioned by name."
+      "en": "A tray app for macOS, Windows and Linux that shows your Claude subscription usage, …",
+      "ja": "Claudeのサブスクリプション使用量（5時間のセッション枠と7日間の週次枠）を、メニューバーやシステムトレイに2つの割合で表示するアプリです。macOS・Windows・Linuxに対応しています。クリックで開くポップオーバーには、両方のバー、直近1日と1週間の使用履歴、Claudeのサービス状況が表示され、80%と95%で通知できます。RustとTauri製です。",
+      "issue": "Rewritten after the revamp by the main agent, when the app became a cross-platform Tauri app. Check tone (a non-client personal tool; Claude mentioned by name) and the terms システムトレイ and ポップオーバー."
     },
     {
       "file": "projectlist.json",
@@ -940,6 +940,13 @@
       "en": "Done",
       "ja": "完了",
       "issue": "Added in phase 5 by the main agent, after the translation pass: on a phone a filter box opens as a sheet from the bottom of the screen; this button closes it. Check."
+    },
+    {
+      "file": "projectlist.json",
+      "path": "[40].description",
+      "en": "Keeps iOS apps sideloaded with a free Apple ID from expiring after seven days. …",
+      "ja": "無料のApple IDでサイドロードしたiOSアプリは7日で起動できなくなります。各アプリのソースフォルダを一度登録すれば、期限が近いものを再ビルドまたは再署名して再インストールするツールです。コマンド、メニューバーアイコン付きのデスクトップアプリ、Wi-Fi経由のバックグラウンド実行に対応しています。Rust製で、Flutter・Expo・ネイティブのXcodeプロジェクトをビルドでき、アプリを削除しないため端末のデータはそのまま残ります。",
+      "issue": "Added after the revamp by the main agent: the description of the-refresher (a new project). Check the terms サイドロード and 再署名."
     }
   ]
 }

@@ -10,5 +10,8 @@
   },
   "4": {
     "name" : "RNS (React Native Supabase)"
+  },
+  "5": {
+    "name" : "Rust"
   }
 }
