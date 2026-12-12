@@ -38,3 +38,16 @@ test-results/
 
 # generated audits and reports (kept out of git)
 docs/reports-audits/
+
+# any other env files and credentials (keep examples tracked)
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*service-account*.json
+id_rsa*
+.npmrc
